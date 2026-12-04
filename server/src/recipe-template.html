@@ -96,6 +96,51 @@
   }
   .rc-blank { background: repeating-linear-gradient(135deg, transparent 0 7px, rgba(30,58,138,.05) 7px 8px); }
 
+  /* Mobile view / desktop view. Without a saved choice the width decides, here in CSS, so the
+     right view paints before any script runs. */
+  .rc-view { display: inline-flex; justify-self: start; background: var(--accent-tint); border: 1px solid rgba(30,58,138,.2); border-radius: 999px; padding: 3px; }
+  .rc-view button { font: 500 13px/1 Inter, system-ui, sans-serif; color: var(--accent-deep); background: none; border: 0; border-radius: 999px; padding: 10px 14px; min-height: 38px; cursor: pointer; }
+  .rc-view button[aria-pressed=true] { background: var(--accent); color: #fff; }
+  .rc-view button:focus-visible, .rc-tl button:focus-visible { outline: 2px solid #3b82f6; outline-offset: 2px; }
+  .rc-tl { display: none; }
+  html[data-rc-view=timeline] .rc-tl { display: block; }
+  html[data-rc-view=timeline] .rc-scroll { display: none; }
+  @media (max-width: 640px) {
+    html:not([data-rc-view]) .rc-tl { display: block; }
+    html:not([data-rc-view]) .rc-scroll { display: none; }
+  }
+
+  /* The timeline: one rail, the step you are on pinned in the strip at the top. */
+  .rc-tl { max-width: 640px; }
+  .rc-tl-setup { background: var(--accent-tint); border-radius: 10px; padding: 10px 14px; margin-bottom: 10px; font-size: 14px; }
+  .rc-tl-setup h2 { font: 600 12px/1 Inter, sans-serif; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); margin: 2px 0 6px; }
+  .rc-tl-setup ul { margin: 0; padding-left: 18px; }
+  .rc-tl-bar { position: sticky; top: 0; z-index: 2; background: rgba(255,255,255,.95); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); padding: 10px 0; margin: 0 -2px; border-bottom: 1px solid #e3e7ef; }
+  .rc-tl-now { font-size: 12px; font-weight: 600; color: var(--accent); margin: 0 2px 6px; }
+  .rc-tl-dots { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; padding: 0 2px; }
+  .rc-tl-dots::-webkit-scrollbar { display: none; }
+  .rc-tl-dots button { flex: 1 0 32px; height: 32px; border: 0; border-radius: 7px; background: #e3e8f3; color: #51607d; font: 700 12px/1 Inter, sans-serif; cursor: pointer; }
+  .rc-tl-dots button.rc-done { background: #b9c6e2; color: #fff; }
+  .rc-tl-dots button.rc-here { background: var(--accent); color: #fff; }
+  .rc-tl-list { list-style: none; margin: 0; padding: 16px 0 55vh; }
+  .rc-tl-step { position: relative; padding: 0 0 20px 48px; }
+  .rc-tl-step::before { content: ""; position: absolute; left: 17px; top: 6px; bottom: -6px; width: 2px; background: #c9d2e6; }
+  .rc-tl-step:last-child::before { display: none; }
+  .rc-tl-node { position: absolute; left: 0; top: 0; width: 36px; height: 36px; border-radius: 50%; border: 2px solid var(--accent); background: #fff; color: var(--accent); font: 700 14px/1 Inter, sans-serif; cursor: pointer; padding: 0; }
+  .rc-tl-body { background: #fff; border: 1px solid #e3e7ef; border-radius: 12px; padding: 10px 12px; }
+  .rc-tl-label { margin: 0; font-weight: 600; font-size: 16px; line-height: 1.3; }
+  .rc-tl-from { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .rc-tl-from span { font-size: 12px; background: var(--accent-wash); color: var(--accent-deep); border-radius: 999px; padding: 3px 9px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rc-tl-adds { list-style: none; margin: 8px 0 0; padding: 8px 0 0; border-top: 1px dashed #dfe4ee; font-size: 14.5px; }
+  .rc-tl-adds li { padding: 3px 0; }
+  .rc-tl-slim { padding-bottom: 12px; }
+  .rc-tl-slim .rc-tl-body { border-color: transparent; background: transparent; padding: 7px 12px; }
+  .rc-tl-slim .rc-tl-label { font-weight: 500; font-size: 15px; }
+  .rc-tl-step.rc-here .rc-tl-body { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 8px 20px -12px rgba(23,37,84,.45); background: #fff; }
+  .rc-tl-step.rc-done .rc-tl-node { background: var(--accent); color: #fff; }
+  .rc-tl-step.rc-done .rc-tl-body { opacity: .45; }
+  .rc-tl-extra { padding-left: 48px; }
+
   .rc-foot { display: grid; grid-template-columns: 1fr; gap: 14px; margin-top: 22px; }
   .rc-notes { background: #fbfaf6; border-left: 4px solid var(--accent); border-radius: 8px; padding: 12px 16px; font-size: .93em; }
   .rc-notes h2 { font: 600 12px/1 Inter, sans-serif; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); margin: 2px 0 8px; }
@@ -106,6 +151,7 @@
   @media (max-width: 640px) {
     .rc-page { padding: 16px 10px 40px; }
     .rc-card { padding: 22px 16px 18px; border-radius: 14px; }
+    .rc-servings input[type=range] { width: 150px; }
   }
 
   /* Paper: landscape letter, no page chrome, everything on one sheet where it fits. */
@@ -113,7 +159,8 @@
   @media print {
     body { background: #fff; font-size: 10.5px; line-height: 1.3; }
     .rc-page { max-width: none; padding: 0; }
-    [data-rc-toolbar] { display: none !important; }
+    [data-rc-toolbar], .rc-view, .rc-tl { display: none !important; }
+    .rc-scroll { display: block !important; }
     .rc-card { box-shadow: none; border-radius: 0; padding: 0; border-top: 0; }
     .rc-head { margin-bottom: 8px; gap: 4px; }
     .rc-eyebrow, .rc-tags, .rc-servings { display: none; }
@@ -146,9 +193,11 @@
       {{#summary}}<p class="rc-summary">{{summary}}</p>{{/summary}}
       {{#meta}}<div class="rc-chips">{{meta}}</div>{{/meta}}
       {{servings}}
+      {{viewtoggle}}
       {{#tags}}<div class="rc-tags">{{tags}}</div>{{/tags}}
     </header>
     <div class="rc-scroll">{{chart}}</div>
+    {{timeline}}
     <footer class="rc-foot">
       {{#notes}}<section class="rc-notes"><h2>Notes</h2>{{notes}}</section>{{/notes}}
       <div class="rc-credit">{{credit}} {{approx}}</div>

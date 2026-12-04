@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { blankBoxes, fillTemplate, renderChart, renderRecipe, validateRecipe } from './recipe';
+import { blankBoxes, fillTemplate, renderChart, renderRecipe, renderTimeline, timelineSteps, validateRecipe } from './recipe';
 import { MUFFIN, PASTA } from './recipe-fixtures';
 
 describe('validateRecipe', () => {
@@ -45,6 +45,47 @@ describe('chart layout', () => {
         const html = renderChart({ ...MUFFIN, ingredients: [{ name: '<img src=x onerror=alert(1)>' }, ...MUFFIN.ingredients.slice(1)] });
         expect(html).not.toContain('<img');
         expect(html).toContain('&lt;img');
+    });
+});
+
+describe('timeline', () => {
+    test('pasta: step 3 brings in both column-1 steps, the simmer steps carry on', () => {
+        const { steps, loose } = timelineSteps(PASTA);
+        expect(steps[0].adds).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+        expect(steps[2]).toMatchObject({ n: 3, inputs: [1, 2], adds: [], passive: false });
+        expect(steps.slice(3, 6).every((s) => s.passive)).toBe(true);
+        expect(steps[6]).toMatchObject({ inputs: [6], adds: [14, 15], passive: false });
+        expect(loose).toEqual([]);
+    });
+    test('muffin: "add" is its own branch, "stir" brings in both', () => {
+        const { steps } = timelineSteps(MUFFIN);
+        expect(steps.map((s) => [s.inputs, s.adds])).toEqual([
+            [[], [0]],
+            [[], [1, 2, 3, 4, 5, 6]],
+            [[1, 2], []],
+            [[3], []],
+            [[4], []],
+        ]);
+    });
+    test('a partial overlap and a two-column step resolve per row', () => {
+        const r = { title: 't', ingredients: [{ name: 'a' }, { name: 'b' }, { name: 'c' }], steps: [
+            { label: 'x', col: 1, from: 1, to: 1, cols: 2 }, { label: 'y', col: 2, from: 2, to: 2 }, { label: 'z', col: 3, from: 1, to: 3 },
+        ] };
+        expect(timelineSteps(r).steps.map((s) => [s.label, s.inputs, s.adds])).toEqual([['x', [], [0]], ['y', [], [1]], ['z', [1, 2], [2]]]);
+    });
+    test('every ingredient and every step appears exactly once, escaped', () => {
+        for (const r of [PASTA, MUFFIN]) {
+            const html = renderTimeline(r);
+            expect((html.match(/class="rc-name"/g) || []).length).toBe(r.ingredients.length);
+            expect((html.match(/class="rc-tl-label"/g) || []).length).toBe(r.steps.length);
+        }
+        const html = renderTimeline({ ...MUFFIN, steps: [{ ...MUFFIN.steps[0], label: '<b>x</b>' }, ...MUFFIN.steps.slice(1)] });
+        expect(html).toContain('&lt;b&gt;x&lt;/b&gt;');
+    });
+    test('an uncovered ingredient is listed once under Also', () => {
+        const html = renderTimeline({ ...MUFFIN, steps: MUFFIN.steps.map((s) => ({ ...s, to: Math.min(s.to, 6) })) });
+        expect(html).toContain('>Also<');
+        expect((html.match(/class="rc-name"/g) || []).length).toBe(MUFFIN.ingredients.length);
     });
 });
 

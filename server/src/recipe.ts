@@ -279,6 +279,14 @@ export function blankBoxes(rows: number, cols: number, steps: RecipeStep[]): Box
     return out;
 }
 
+/** One ingredient line. data-q carries the original text; the servings slider rescales from it. */
+function ingredientHtml(g: RecipeIngredient): string {
+    const amount = g.amount ? `<span class="rc-amt" data-q="${esc(g.amount)}">${esc(g.amount)}</span> ` : '';
+    const metric = g.metric ? `<span class="rc-metric">(<span data-q="${esc(g.metric)}" data-q-metric>${esc(g.metric)}</span>)</span> ` : '';
+    const note = g.note ? `<span class="rc-note">, ${esc(g.note)}</span>` : '';
+    return `${amount}${metric}<span class="rc-name">${esc(g.name)}</span>${note}`;
+}
+
 /** The chart as a CSS grid. Grid column 1 is the ingredients; action column n is grid column n + 1. */
 export function renderChart(r: Recipe): string {
     const cols = Math.max(1, ...r.steps.map((s) => s.col + (s.cols || 1) - 1));
@@ -291,11 +299,7 @@ export function renderChart(r: Recipe): string {
         parts.push(`<div class="rc-setup" style="grid-row:${i + 1};grid-column:1 / -1">${esc(s)}</div>`);
     });
     r.ingredients.forEach((g, i) => {
-        // data-q carries the original text; the servings slider rescales from it.
-        const amount = g.amount ? `<span class="rc-amt" data-q="${esc(g.amount)}">${esc(g.amount)}</span> ` : '';
-        const metric = g.metric ? `<span class="rc-metric">(<span data-q="${esc(g.metric)}" data-q-metric>${esc(g.metric)}</span>)</span> ` : '';
-        const note = g.note ? `<span class="rc-note">, ${esc(g.note)}</span>` : '';
-        parts.push(`<div class="rc-ing" style="grid-row:${offset + i + 1};grid-column:1">${amount}${metric}<span class="rc-name">${esc(g.name)}</span>${note}</div>`);
+        parts.push(`<div class="rc-ing" style="grid-row:${offset + i + 1};grid-column:1">${ingredientHtml(g)}</div>`);
     });
     // Steps read left to right, top to bottom; that order numbers them.
     const order = [...r.steps].sort((a, b) => a.col - b.col || a.from - b.from);
@@ -315,6 +319,120 @@ export function renderChart(r: Recipe): string {
         `<div class="rc-chart" role="group" aria-label="Recipe chart" style="--rc-cols:${cols}">` + parts.join('') + `</div>`
     );
 }
+
+/* -------------------------------- timeline -------------------------------- */
+
+export interface TimelineStep {
+    /** Reading order, the same numbering the chart shows. */
+    n: number;
+    label: string;
+    /** Earlier steps whose result this step brings in, by number. */
+    inputs: number[];
+    /** Ingredients (0-based) that join the recipe at this step. */
+    adds: number[];
+    /** Carries on from the step before with nothing new: drawn as a single line. */
+    passive: boolean;
+}
+
+/**
+ * The chart read as a sequence. For every ingredient row a step spans, the nearest step to
+ * its left that covers the same row is what that row brings in; a row no earlier step
+ * covers is an ingredient joining now. Worked out per row, so a step that only partly
+ * overlaps an earlier one still comes out right. Nothing here is inferred beyond the
+ * chart itself: two steps in one column are separate preparations, never "any order".
+ */
+export function timelineSteps(r: Recipe): { steps: TimelineStep[]; loose: number[] } {
+    const order = [...r.steps].sort((a, b) => a.col - b.col || a.from - b.from);
+    const steps = order.map((s, i) => {
+        const feeds = new Set<number>();
+        const adds: number[] = [];
+        for (let row = s.from; row <= s.to; row++) {
+            let best = -1;
+            order.forEach((p, j) => {
+                if (p.col + (p.cols || 1) - 1 < s.col && p.from <= row && row <= p.to && (best < 0 || p.col > order[best].col)) best = j;
+            });
+            if (best >= 0) feeds.add(best + 1);
+            else adds.push(row - 1);
+        }
+        const inputs = [...feeds].sort((a, b) => a - b);
+        return { n: i + 1, label: s.label, inputs, adds, passive: !adds.length && inputs.length === 1 && inputs[0] === i };
+    });
+    const covered = new Set<number>();
+    for (const s of r.steps) for (let row = s.from; row <= s.to; row++) covered.add(row - 1);
+    return { steps, loose: r.ingredients.map((_, i) => i).filter((i) => !covered.has(i)) };
+}
+
+const short = (s: string) => (s.length > 28 ? s.slice(0, 26).replace(/[\s,]+\S*$/, '') + '…' : s);
+
+/**
+ * The phone view: one rail of steps, each listing the ingredients that go in at that
+ * moment and chips for the earlier steps it brings back. A strip pinned to the top shows
+ * the step you have scrolled to; tapping a step's circle marks it done.
+ */
+export function renderTimeline(r: Recipe): string {
+    const { steps, loose } = timelineSteps(r);
+    const N = steps.length;
+    const label = new Map(steps.map((s) => [s.n, s.label]));
+    const setup = (r.setup || []).length
+        ? `<div class="rc-tl-setup"><h2>Before you start</h2><ul>${r.setup!.map((s) => `<li>${esc(s)}</li>`).join('')}</ul></div>`
+        : '';
+    const items = steps
+        .map((s) => {
+            const from = s.inputs.length && !s.passive
+                ? `<div class="rc-tl-from">${s.inputs.map((n) => `<span>+ ${n} · ${esc(short(label.get(n) || ''))}</span>`).join('')}</div>`
+                : '';
+            const adds = s.adds.length ? `<ul class="rc-tl-adds">${s.adds.map((i) => `<li>${ingredientHtml(r.ingredients[i])}</li>`).join('')}</ul>` : '';
+            return (
+                `<li class="rc-tl-step${s.passive ? ' rc-tl-slim' : ''}${s.n === 1 ? ' rc-here' : ''}" id="rc-step-${s.n}" data-n="${s.n}">` +
+                `<button type="button" class="rc-tl-node" aria-pressed="false" aria-label="Mark step ${s.n} done">${s.n}</button>` +
+                `<div class="rc-tl-body"><p class="rc-tl-label">${esc(s.label)}</p>${from}${adds}</div></li>`
+            );
+        })
+        .join('');
+    const extra = loose.length
+        ? `<li class="rc-tl-step rc-tl-extra"><div class="rc-tl-body"><p class="rc-tl-label">Also</p><ul class="rc-tl-adds">${loose.map((i) => `<li>${ingredientHtml(r.ingredients[i])}</li>`).join('')}</ul></div></li>`
+        : '';
+    const dots = steps.map((s) => `<button type="button" data-go="${s.n}" aria-label="Go to step ${s.n}"${s.n === 1 ? ' class="rc-here"' : ''}>${s.n}</button>`).join('');
+    return (
+        `<section class="rc-tl" aria-label="Recipe steps">${setup}` +
+        `<div class="rc-tl-bar"><div class="rc-tl-now" aria-live="polite">Step 1 of ${N}</div><div class="rc-tl-dots">${dots}</div></div>` +
+        `<ol class="rc-tl-list">${items}${extra}</ol>` +
+        `<script>${TIMELINE_SCRIPT}</script></section>`
+    );
+}
+
+/** Tracks the step scrolled to (the last one whose top has passed under the strip), jumps, and done marks. */
+const TIMELINE_SCRIPT = `(function(){
+var tl=document.currentScript.parentNode,bar=tl.querySelector('.rc-tl-bar'),now=tl.querySelector('.rc-tl-now'),dots=tl.querySelector('.rc-tl-dots');
+var lis=[].slice.call(tl.querySelectorAll('.rc-tl-step[data-n]')),btns=[].slice.call(dots.querySelectorAll('button')),N=lis.length,done=0,here=1,raf=0;
+var still=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+function label(){now.textContent='Step '+here+' of '+N+(done?' \u00b7 '+done+' done':'')}
+function set(n){if(n===here)return;here=n;lis.forEach(function(li){li.classList.toggle('rc-here',+li.dataset.n===n)});btns.forEach(function(b){var on=+b.dataset.go===n;b.classList.toggle('rc-here',on);if(on)dots.scrollLeft=b.offsetLeft-dots.clientWidth/2});label()}
+function track(){raf=0;if(!tl.offsetParent)return;var line=bar.getBoundingClientRect().bottom+40,n=1;lis.forEach(function(li){if(li.getBoundingClientRect().top<=line)n=+li.dataset.n});if(window.innerHeight+window.scrollY>=document.documentElement.scrollHeight-4&&lis[N-1].getBoundingClientRect().top<window.innerHeight)n=N;set(n)}
+window.addEventListener('scroll',function(){if(!raf)raf=requestAnimationFrame(track)},{passive:true});
+dots.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;var li=lis[+b.dataset.go-1];window.scrollTo({top:li.getBoundingClientRect().top+window.scrollY-bar.offsetHeight-12,behavior:still?'auto':'smooth'})});
+tl.addEventListener('click',function(e){var b=e.target.closest('.rc-tl-node');if(!b)return;var li=b.parentNode,on=!li.classList.contains('rc-done');li.classList.toggle('rc-done',on);b.setAttribute('aria-pressed',String(on));btns[+li.dataset.n-1].classList.toggle('rc-done',on);done+=on?1:-1;label()});
+document.addEventListener('rc-view',track);track();
+})();`;
+
+/**
+ * Mobile view (the timeline) or desktop view (the chart). With no choice made, the screen
+ * width decides, in CSS, so the right view paints first. A choice is remembered on that
+ * device. Printing always prints the chart.
+ */
+const VIEW_TOGGLE =
+    `<div class="rc-view" role="group" aria-label="Layout">` +
+    `<button type="button" data-view="timeline" aria-pressed="false">Mobile view</button>` +
+    `<button type="button" data-view="grid" aria-pressed="false">Desktop view</button>` +
+    `<script>(function(){
+var root=document.documentElement,box=document.currentScript.parentNode,mq=window.matchMedia('(max-width: 640px)'),saved=null;
+try{saved=localStorage.getItem('rc-view')}catch(e){}
+function cur(){return root.getAttribute('data-rc-view')||(mq.matches?'timeline':'grid')}
+function paint(){var v=cur();[].forEach.call(box.querySelectorAll('button'),function(b){b.setAttribute('aria-pressed',String(b.dataset.view===v))});document.dispatchEvent(new Event('rc-view'))}
+if(saved==='timeline'||saved==='grid')root.setAttribute('data-rc-view',saved);
+box.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;root.setAttribute('data-rc-view',b.dataset.view);try{localStorage.setItem('rc-view',b.dataset.view)}catch(e){}paint()});
+if(mq.addEventListener)mq.addEventListener('change',paint);paint();
+})();</script></div>`;
 
 const SERVES_LABEL = /^(serves|servings?|yield|yields|makes)$/i;
 
@@ -400,6 +518,8 @@ export function placeholders(r: Recipe, ctx: RenderContext): Record<string, stri
         meta,
         tags,
         chart: renderChart(r),
+        timeline: renderTimeline(r),
+        viewtoggle: VIEW_TOGGLE,
         servings: base ? servingsControl(base) : '',
         notes: paragraphs(r.notes),
         credit,
@@ -430,7 +550,9 @@ export const PLACEHOLDER_DOCS: { name: string; what: string }[] = [
     { name: 'meta', what: 'Serves / Prep / Cook chips.' },
     { name: 'servings', what: 'Servings slider that rescales every amount (only when the recipe has a servings count).' },
     { name: 'tags', what: 'Tag pills.' },
-    { name: 'chart', what: 'The ingredient and step chart (markup fixed; style it with .rc-* classes).' },
+    { name: 'viewtoggle', what: 'Mobile view / Desktop view switch. Without a choice, screens 640px and narrower get the timeline.' },
+    { name: 'chart', what: 'The ingredient and step chart, the desktop view (markup fixed; style it with .rc-* classes).' },
+    { name: 'timeline', what: 'The same recipe as a step-by-step rail, the mobile view (markup fixed; style it with .rc-tl-* classes).' },
     { name: 'notes', what: 'Notes, as paragraphs.' },
     { name: 'credit', what: 'Source credit with its link.' },
     { name: 'approx', what: '"Metric amounts are approximate conversions." when flagged.' },
