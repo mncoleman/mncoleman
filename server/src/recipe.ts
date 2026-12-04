@@ -44,6 +44,8 @@ export interface RecipeStep {
 export interface Recipe {
     title: string;
     summary?: string;
+    /** The folder it sits in on the recipes page: "Breakfast", "Dessert". One per recipe. */
+    category?: string;
     /** The line under the title: [{label: 'Serves', value: '4'}, {label: 'Prep', value: '15 min'}]. */
     meta?: { label: string; value: string }[];
     /** Full-width rows above the chart: pan size, preheat, equipment. */
@@ -131,6 +133,9 @@ export function validateRecipe(input: unknown): Checked {
     const r: Recipe = { title: text('title', input.title, 140, true) || '', ingredients: [], steps: [] };
     const summary = text('summary', input.summary, 400);
     if (summary) r.summary = summary;
+    // Folders are matched by name, so one spelling per folder: "breakfast" and "Breakfast" are the same.
+    const category = text('category', input.category, 40);
+    if (category) r.category = category.charAt(0).toUpperCase() + category.slice(1);
 
     if (input.meta !== undefined) {
         if (!Array.isArray(input.meta)) err('meta', 'must be an array of {label, value}');
@@ -434,6 +439,36 @@ box.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)
 if(mq.addEventListener)mq.addEventListener('change',paint);paint();
 })();</script></div>`;
 
+/**
+ * "Show ingredient list": every ingredient as a plain list, a switch to hide the amounts
+ * (a shopping list), and a Copy button that copies exactly what is shown, at the servings
+ * currently picked. The amounts carry data-q, so the servings slider rescales them too.
+ */
+export function renderIngredientList(r: Recipe): string {
+    const items = r.ingredients
+        .map((g) => {
+            const amount = g.amount ? `<span class="rc-amt" data-q="${esc(g.amount)}">${esc(g.amount)}</span> ` : '';
+            const metric = g.metric ? `<span class="rc-metric">(<span data-q="${esc(g.metric)}" data-q-metric>${esc(g.metric)}</span>)</span> ` : '';
+            return `<li><span class="rc-li-amt">${amount}${metric}</span><span class="rc-li-name">${esc(g.name)}</span></li>`;
+        })
+        .join('');
+    const script = `(function(){
+var box=document.currentScript.parentNode,sw=box.querySelector('input'),btn=box.querySelector('[data-copy]'),list=box.querySelector('ul');
+sw.addEventListener('change',function(){box.classList.toggle('rc-list-bare',!sw.checked)});
+function text(){return [].map.call(list.querySelectorAll('li'),function(li){var n=li.querySelector('.rc-li-name').textContent;if(!sw.checked)return n;var a=li.querySelector('.rc-li-amt').textContent.replace(/\\s+/g,' ').trim();return a?a+' '+n:n}).join('\\n')}
+function done(ok){btn.textContent=ok?'Copied':'Copy failed';setTimeout(function(){btn.textContent='Copy'},1500)}
+btn.addEventListener('click',function(){var t=text();if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(function(){done(true)},function(){fallback(t)})}else fallback(t)});
+function fallback(t){var ta=document.createElement('textarea');ta.value=t;ta.setAttribute('readonly','');ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();var ok=false;try{ok=document.execCommand('copy')}catch(e){}document.body.removeChild(ta);done(ok)}
+})();`;
+    return (
+        `<details class="rc-list"><summary>Show ingredient list <span>(${r.ingredients.length})</span></summary>` +
+        `<div class="rc-list-panel"><div class="rc-list-bar">` +
+        `<label class="rc-switch"><input type="checkbox" role="switch" checked> Show amounts</label>` +
+        `<button type="button" class="rc-btn" data-copy>Copy</button></div>` +
+        `<ul>${items}</ul><script>${script}</script></div></details>`
+    );
+}
+
 const SERVES_LABEL = /^(serves|servings?|yield|yields|makes)$/i;
 
 /** The servings the amounts are written for: the explicit field, else a "Serves 4" meta entry. */
@@ -519,6 +554,7 @@ export function placeholders(r: Recipe, ctx: RenderContext): Record<string, stri
         tags,
         chart: renderChart(r),
         timeline: renderTimeline(r),
+        ingredients: renderIngredientList(r),
         viewtoggle: VIEW_TOGGLE,
         servings: base ? servingsControl(base) : '',
         notes: paragraphs(r.notes),
@@ -551,6 +587,7 @@ export const PLACEHOLDER_DOCS: { name: string; what: string }[] = [
     { name: 'servings', what: 'Servings slider that rescales every amount (only when the recipe has a servings count).' },
     { name: 'tags', what: 'Tag pills.' },
     { name: 'viewtoggle', what: 'Mobile view / Desktop view switch. Without a choice, screens 640px and narrower get the timeline.' },
+    { name: 'ingredients', what: '"Show ingredient list": a plain list with a show-amounts switch and a Copy button.' },
     { name: 'chart', what: 'The ingredient and step chart, the desktop view (markup fixed; style it with .rc-* classes).' },
     { name: 'timeline', what: 'The same recipe as a step-by-step rail, the mobile view (markup fixed; style it with .rc-tl-* classes).' },
     { name: 'notes', what: 'Notes, as paragraphs.' },

@@ -185,10 +185,32 @@ function adminArtifactView(m: ArtifactMeta, withPassword: boolean) {
     };
 }
 
+/**
+ * A recipe's folder and tags, for the recipes page's filters. They live in recipe.json, so
+ * they are read from it, once per saved version of the recipe.
+ */
+const recipeFacets = new Map<string, { at: string; category?: string; tags?: string[] }>();
+async function recipeFacetsOf(m: ArtifactMeta): Promise<{ category?: string; tags?: string[] }> {
+    const at = m.updatedAt || m.uploadedAt;
+    const hit = recipeFacets.get(m.slug);
+    if (hit && hit.at === at) return hit;
+    const r = await readStoredRecipe(m.slug, m);
+    const facets = { at, ...(r?.category ? { category: r.category } : {}), ...(r?.tags?.length ? { tags: r.tags } : {}) };
+    recipeFacets.set(m.slug, facets);
+    return facets;
+}
+
 app.get('/api/list', async (c) => {
     const all = await listAll();
     const metas = all.filter((m) => m.visibility !== 'private');
-    const body = JSON.stringify({ artifacts: metas.map(publicArtifactView) });
+    const views = await Promise.all(
+        metas.map(async (m) => {
+            if (m.kind !== RECIPE_KIND) return publicArtifactView(m);
+            const { category, tags } = await recipeFacetsOf(m);
+            return { ...publicArtifactView(m), ...(category ? { category } : {}), ...(tags ? { tags } : {}) };
+        }),
+    );
+    const body = JSON.stringify({ artifacts: views });
     // The newest change of any kind: an in-place edit (a recipe update, a rename) moves
     // updatedAt but not uploadedAt, and must still bust the tag.
     const latest = metas.reduce((t, m) => (m.updatedAt && m.updatedAt > t ? m.updatedAt : m.uploadedAt > t ? m.uploadedAt : t), '0');

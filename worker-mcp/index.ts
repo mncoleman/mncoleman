@@ -360,6 +360,7 @@ const ADMIN_TOOLS: Array<{ feature: Feature; name: string; title: string; descri
             'If the recipe has problems, nothing is saved and the reply lists each as {path, reason}: fix those fields and call again. Warnings (an ingredient no step covers, no credit) do not block saving.\n\n' +
             'recipe = {\n' +
             '  title (required, max 140), summary: one line (optional),\n' +
+            '  category: the folder it goes in on the recipes page, one or two words such as "Breakfast", "Dinner", "Dessert" (optional; reuse an existing category from list_recipes rather than inventing a near-duplicate),\n' +
             '  servings: how many servings the amounts make, a whole number (turns on the page\'s servings slider, which rescales every amount; include it whenever the source states a yield),\n' +
             '  meta: up to 8 of { label, value }, e.g. [{label:"Serves",value:"4"},{label:"Prep",value:"15 min"},{label:"Cook",value:"20 min"}],\n' +
             '  setup: up to 6 full-width rows shown above the chart (pan size, preheat, equipment), e.g. ["Butter and flour an 8x8-in pan","Preheat oven to 350°F (170°C)"],\n' +
@@ -790,7 +791,7 @@ async function callTool(name: string, args: Record<string, unknown>, env: Env): 
             const q = lower(args.query);
             const recipes = (await getInstantArtifacts(env))
                 .filter(a => a.kind === 'recipe')
-                .map(a => ({ slug: a.slug, title: a.name, summary: a.description || '', url: a.url ?? `${env.ARTIFACTS_SERVICE_URL}/a/${a.slug}` }))
+                .map(a => ({ slug: a.slug, title: a.name, summary: a.description || '', ...(a.category ? { category: a.category } : {}), ...(Array.isArray(a.tags) && a.tags.length ? { tags: a.tags } : {}), url: a.url ?? `${env.ARTIFACTS_SERVICE_URL}/a/${a.slug}` }))
                 .filter(r => !q || `${r.title} ${r.summary}`.toLowerCase().includes(q));
             return { count: recipes.length, recipes, index: `${env.SITE_URL}/recipes` };
         }

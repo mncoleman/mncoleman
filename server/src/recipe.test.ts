@@ -24,6 +24,10 @@ describe('validateRecipe', () => {
         const c = validateRecipe({ ...MUFFIN, source: { text: 'x', url: 'javascript:alert(1)' } });
         expect(c.ok).toBe(false);
     });
+    test('category is trimmed and capitalised so folders match', () => {
+        const c = validateRecipe({ ...MUFFIN, category: '  breakfast ' });
+        expect(c.ok && c.recipe.category).toBe('Breakfast');
+    });
     test('warns about an ingredient no step covers', () => {
         const c = validateRecipe({ ...MUFFIN, steps: MUFFIN.steps.filter((s) => s.label !== 'add').map((s) => ({ ...s, from: 1, to: 1 })) });
         expect(c.ok).toBe(true);
