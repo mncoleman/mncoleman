@@ -170,14 +170,14 @@ const TOOLS = [
         name: 'search_site',
         title: 'Search mncoleman.com',
         description:
-            'Full-text search across every kind of published content on mncoleman.com: blog posts, projects, resources, the resume, and hosted artifacts. Start here for open-ended questions, then fetch full text with get_blog_post / get_resume.',
+            'Full-text search across every kind of published content on mncoleman.com: blog posts, projects, resources, the resume, hosted artifacts (including instant artifacts) and recipes. Start here for open-ended questions, then fetch full text with get_blog_post / get_resume / get_recipe.',
         inputSchema: {
             type: 'object',
             properties: {
                 query: { type: 'string', description: 'Search terms. Matched against titles, descriptions, tags and body text.' },
                 type: {
                     type: 'string',
-                    enum: ['blog', 'project', 'resource', 'resume', 'artifact'],
+                    enum: ['blog', 'project', 'resource', 'resume', 'artifact', 'recipe'],
                     description: 'Optional: restrict results to one content type.',
                 },
                 limit: { type: 'number', description: 'Maximum results (default 10, max 50).' },
@@ -689,8 +689,11 @@ async function callTool(name: string, args: Record<string, unknown>, env: Env): 
             const q = lower(args.query).trim();
             if (!q) throw new Error('query is required');
             const terms = q.split(/\s+/);
-            const feed = await getFeed(env);
+            const [feed, instant] = await Promise.all([getFeed(env), getInstantArtifacts(env)]);
             const limit = clamp(args.limit, 10, 50);
+            const str = (v: unknown) => (typeof v === 'string' ? v : '');
+            const tagsOf = (a: Record<string, unknown>) => (Array.isArray(a.tags) ? a.tags.filter((t): t is string => typeof t === 'string') : []);
+            const staticNames = new Set(feed.artifacts.map(a => a.name.toLowerCase()));
 
             type Hit = { type: string; title: string; description: string; url: string; extra?: unknown; haystack: string };
             const candidates: Hit[] = [
@@ -713,6 +716,21 @@ async function callTool(name: string, args: Record<string, unknown>, env: Env): 
                     type: 'artifact', title: a.name, description: a.description || a.type, url: a.url,
                     haystack: `${a.name} ${a.description} ${a.type}`.toLowerCase(),
                 })),
+                // Instant artifacts and recipes come live from the artifact service's public list.
+                ...instant
+                    .filter(a => str(a.slug) && str(a.name) && (a.kind === 'recipe' || !staticNames.has(str(a.name).toLowerCase())))
+                    .map(a => {
+                        const recipe = a.kind === 'recipe';
+                        const tags = tagsOf(a);
+                        return {
+                            type: recipe ? 'recipe' : 'artifact',
+                            title: str(a.name),
+                            description: str(a.description),
+                            url: str(a.url) || `${env.ARTIFACTS_SERVICE_URL}/a/${str(a.slug)}`,
+                            extra: { slug: a.slug, ...(str(a.category) ? { category: a.category } : {}), ...(tags.length ? { tags } : {}) },
+                            haystack: `${str(a.name)} ${str(a.description)} ${str(a.category)} ${str(a.folder)} ${tags.join(' ')}`.toLowerCase(),
+                        };
+                    }),
                 ...(feed.resume
                     ? [{
                         type: 'resume', title: feed.resume.title, description: 'Matthew Coleman\'s resume',
