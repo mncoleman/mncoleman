@@ -153,7 +153,7 @@
     "id": "telegram-bot-debugger",
     "name": "Telegram Bot Debugger",
     "description": "A tool for watching Telegram messenger bot API requests.",
-    "url": "https://mncoleman.github.io/telegram-bot-debugger/",
+    "url": "https://instrumentum.mncoleman.com/telegram/",
     "date": "2026-01-01",
     "tags": {
       "Tech": [
@@ -170,7 +170,7 @@
     "id": "moments",
     "name": "Moments",
     "description": "A Polaroid style image capture.",
-    "url": "https://mncoleman.github.io/moments/",
+    "url": "https://instrumentum.mncoleman.com/moments/",
     "date": "",
     "tags": {
       "Tech": [
