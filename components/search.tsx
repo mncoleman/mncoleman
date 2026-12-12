@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { useRouter } from 'next/navigation';
-import { Search as SearchIcon, X, MessageSquareText } from 'lucide-react';
+import { Search as SearchIcon, X, MessageSquareText, ChefHat } from 'lucide-react';
 import { SquarePenIcon } from '@/components/ui/square-pen';
 import { FolderCodeIcon } from '@/components/ui/folder-code';
 import { BookmarkIcon } from '@/components/ui/bookmark';
@@ -16,7 +16,38 @@ interface AnimatedIconHandle {
     stopAnimation: () => void;
 }
 
-type SearchType = 'blog' | 'project' | 'resource' | 'resume' | 'artifact' | 'ai';
+type SearchType = 'blog' | 'project' | 'resource' | 'resume' | 'artifact' | 'recipe' | 'ai';
+
+const ARTIFACTS_API = process.env.NEXT_PUBLIC_ARTIFACTS_API_URL || 'https://artifacts.mncoleman.com';
+
+interface LiveArtifact {
+    id: string;
+    name: string;
+    description?: string;
+    url?: string;
+    kind?: string;
+    folder?: string;
+    category?: string;
+    tags?: string[];
+}
+
+/**
+ * Instant artifacts and recipes live on the artifact service, not in the build-time index,
+ * so they are fetched once when search first opens. Same public list /artifacts and /recipes use.
+ */
+function toSearchItems(rows: LiveArtifact[]): SearchItem[] {
+    return rows.filter(a => a && a.id && a.name).map(a => {
+        const recipe = a.kind === 'recipe';
+        return {
+            id: `live-${a.id}`,
+            title: a.name,
+            description: a.description || '',
+            url: a.url || `${ARTIFACTS_API}/a/${a.id}`,
+            type: recipe ? 'recipe' as const : 'artifact' as const,
+            metadata: [a.category, a.folder, ...(a.tags || [])].filter((m): m is string => !!m),
+        };
+    });
+}
 
 function TypeIcon({ type, iconRef, size = 16 }: {
     type: SearchType;
@@ -28,6 +59,7 @@ function TypeIcon({ type, iconRef, size = 16 }: {
         case 'project': return <FolderCodeIcon ref={iconRef} size={size} />;
         case 'resource': return <BookmarkIcon ref={iconRef} size={size} />;
         case 'artifact': return <FileTextIcon ref={iconRef} size={size} />;
+        case 'recipe': return <ChefHat size={size} />;
         case 'resume': return <ResumeIcon size={size} strokeWidth={2} />;
         case 'ai': return <MessageSquareText size={size} />;
     }
@@ -96,7 +128,7 @@ export interface SearchItem {
     description: string;
     content?: string;
     url: string;
-    type: 'blog' | 'project' | 'resource' | 'resume' | 'artifact';
+    type: 'blog' | 'project' | 'resource' | 'resume' | 'artifact' | 'recipe';
     metadata?: string[];
 }
 
@@ -112,10 +144,28 @@ export function Search({ items }: SearchProps) {
     const router = useRouter();
     const inputRef = useRef<HTMLInputElement>(null);
     const scrollContainerRef = useRef<HTMLDivElement>(null);
+    const [liveItems, setLiveItems] = useState<SearchItem[]>([]);
+    const liveRequested = useRef(false);
 
     useEffect(() => {
         setMounted(true);
     }, []);
+
+    useEffect(() => {
+        if (!isOpen || liveRequested.current) return;
+        liveRequested.current = true;
+        fetch(`${ARTIFACTS_API}/api/list`, { cache: 'no-store' })
+            .then(r => (r.ok ? r.json() : Promise.reject()))
+            .then(d => setLiveItems(toSearchItems(d?.artifacts || [])))
+            // Offline or service down: search keeps the build-time index. Retry on next open.
+            .catch(() => { liveRequested.current = false; });
+    }, [isOpen]);
+
+    // A live artifact that is also in the build-time index (same title) shows once.
+    const allItems = useMemo(() => {
+        const staticTitles = new Set(items.filter(i => i.type === 'artifact').map(i => i.title.toLowerCase()));
+        return [...items, ...liveItems.filter(i => !staticTitles.has(i.title.toLowerCase()))];
+    }, [items, liveItems]);
 
     // Filter items based on query
     const filteredItems = useMemo(() => {
@@ -123,7 +173,7 @@ export function Search({ items }: SearchProps) {
 
         const lowercaseQuery = query.toLowerCase();
 
-        return items
+        return allItems
             .map(item => {
                 let score = 0;
                 const titleMatch = item.title.toLowerCase().includes(lowercaseQuery);
@@ -142,7 +192,7 @@ export function Search({ items }: SearchProps) {
             .sort((a, b) => b.score - a.score)
             .map(result => result.item)
             .slice(0, 10);
-    }, [items, query]);
+    }, [allItems, query]);
 
     // Handle keyboard shortcuts
     useEffect(() => {
@@ -197,7 +247,9 @@ export function Search({ items }: SearchProps) {
     }, [isOpen]);
 
     const handleSelect = (item: SearchItem) => {
-        router.push(item.url);
+        // Instant artifacts and recipes are on artifacts.mncoleman.com: a full navigation.
+        if (/^https?:\/\//.test(item.url)) window.location.href = item.url;
+        else router.push(item.url);
         setIsOpen(false);
     };
 
@@ -219,7 +271,7 @@ export function Search({ items }: SearchProps) {
                         ref={inputRef}
                         value={query}
                         onChange={(e) => setQuery(e.target.value)}
-                        placeholder="Search resources, blogs, projects..."
+                        placeholder="Search blogs, projects, artifacts, recipes..."
                         // The one field on the site that types out loud. See
                         // components/click-sound.tsx — every other input stays
                         // silent, because a form you have to fill in is not the
@@ -267,6 +319,7 @@ export function Search({ items }: SearchProps) {
                                     { label: 'Projects', path: '/projects', type: 'project' },
                                     { label: 'Resources', path: '/resources', type: 'resource' },
                                     { label: 'Artifacts', path: '/artifacts', type: 'artifact' },
+                                    { label: 'Recipes', path: '/recipes', type: 'recipe' },
                                     { label: 'Resume', path: '/resume', type: 'resume' },
                                     { label: 'AI', path: '/ai', type: 'ai' },
                                 ] as const).map(({ label, path, type }) => (

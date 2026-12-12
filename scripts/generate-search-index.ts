@@ -16,7 +16,7 @@ interface SearchItem {
     description: string;
     content?: string;
     url: string;
-    type: 'blog' | 'project' | 'resource' | 'resume' | 'artifact';
+    type: 'blog' | 'project' | 'resource' | 'resume' | 'artifact' | 'recipe';
     metadata?: string[];
 }
 
