@@ -5,7 +5,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { BOOKS, getBook, type Book } from './bible/books';
+import { getBook } from './bible/books';
 import { formatReference, parseVerseHref, type VerseRef } from './bible/reference';
 
 export type Tr = 'kjv' | 'web';
@@ -34,7 +34,6 @@ export interface VerseLinkData {
 
 const ROOT = process.cwd();
 const bookCache = new Map<string, BookFile | null>();
-const xrefCache = new Map<string, Record<string, string[]>>();
 let gridCache: Map<string, number[]> | null = null;
 
 function readJson<T>(rel: string): T | null {
@@ -105,52 +104,4 @@ export function bakeVerseLink(href: string | undefined): VerseLinkData | null {
     } catch {
         return null;
     }
-}
-
-/** Parse a cross-reference target like `Rom.8.28` or `Ps.1.1-3` into a ref. */
-export function parseTarget(t: string): VerseRef | null {
-    const m = /^([A-Za-z0-9]+)\.(\d+)\.(\d+)(?:-(\d+))?$/.exec(t);
-    if (!m) return null;
-    const ref: VerseRef = { book: m[1], chapter: Number(m[2]), start: Number(m[3]) };
-    if (m[4] && Number(m[4]) > ref.start!) ref.end = Number(m[4]);
-    return isValidRef(ref) ? ref : null;
-}
-
-/** Cross references for a whole book: `{ "chapter.verse": ["Rom.8.28", ...] }`, best first. */
-export function getXrefs(book: string): Record<string, string[]> {
-    if (!getBook(book)) return {};
-    let x = xrefCache.get(book);
-    if (!x) {
-        x = readJson<Record<string, string[]>>(`data/bible/xrefs/${book}.json`) ?? {};
-        xrefCache.set(book, x);
-    }
-    return x;
-}
-
-export function allChapterParams(): { book: string; chapter: string }[] {
-    return BOOKS.flatMap((b: Book) => Array.from({ length: b.chapters }, (_, i) => ({ book: b.id, chapter: String(i + 1) })));
-}
-
-export function crossReferencerUrl(book: string, chapter: number, verse = 1): string {
-    return `https://dkcoleman.com/bible?ref=${book}.${chapter}.${verse}`;
-}
-
-export function chapterHref(book: string, chapter: number): string {
-    return `/bible/${book}/${chapter}/`;
-}
-
-/** Previous / next chapter across book boundaries. */
-export function neighbours(book: string, chapter: number): { prev: VerseRef | null; next: VerseRef | null } {
-    const b = getBook(book);
-    if (!b) return { prev: null, next: null };
-    let prev: VerseRef | null = null;
-    let next: VerseRef | null = null;
-    if (chapter > 1) prev = { book, chapter: chapter - 1 };
-    else if (b.ordinal > 0) {
-        const p = BOOKS[b.ordinal - 1];
-        prev = { book: p.id, chapter: p.chapters };
-    }
-    if (chapter < b.chapters) next = { book, chapter: chapter + 1 };
-    else if (b.ordinal < BOOKS.length - 1) next = { book: BOOKS[b.ordinal + 1].id, chapter: 1 };
-    return { prev, next };
 }

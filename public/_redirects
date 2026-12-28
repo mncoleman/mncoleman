@@ -1,0 +1,5 @@
+# The Bible reader moved to bible.mncoleman.com/read. Browsers carry the verse
+# (#v16) over a redirect by themselves. /bible-data stays here: the verse cards
+# and the admin editor read it.
+/bible https://bible.mncoleman.com/read 301
+/bible/* https://bible.mncoleman.com/read/:splat 301

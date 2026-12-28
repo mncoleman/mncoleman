@@ -78,7 +78,7 @@ A statically exported Next.js site (`output: 'export'`) on a custom domain, host
 
 - Home page bento grid of 3D glass cubes (pure CSS transforms), with a Dark Veil WebGL backdrop in dark mode and a procedural paper-and-pencil canvas in light mode
 - Blog, projects, resources, an AI library of prompts and skills, a hosted artifact gallery, a brand kit, and a resume page (print, save as PDF, share)
-- Bible verse mentions: a verse link in a post renders as a hover card with KJV/WEB text baked in at build time, backed by a static `/bible` reader with cross-references
+- Bible verse mentions: a verse link in a post renders as a hover card with KJV/WEB text baked in at build time, linking to the reader at bible.mncoleman.com/read
 - `Cmd/Ctrl+K` search over a pre-built index, single-key navigation shortcuts, page transitions, a PWA manifest and service worker
 - A public, unauthenticated MCP server at `mncoleman.com/mcp`
 - Generated Open Graph share cards, one design across the static and runtime pipelines
@@ -186,7 +186,7 @@ The admin panel never writes files itself. Every publish goes through the admin 
 ## Project structure
 
 ```
-app/            Next.js App Router pages (blog, projects, resources, resume, artifacts, ai, bible, brand-kit, admin)
+app/            Next.js App Router pages (blog, projects, resources, resume, artifacts, ai, brand-kit, admin)
 components/     UI; admin/ (panel), bible/ (verse cards), ui/ (shadcn + ReactBits), brand-kit/
 lib/            Data layer: posts, collections, resume (Notion), artifacts, bible/, OG card renderer, admin auth
 data/           posts/*.md, projects.json, resources.json, artifacts.json, about.json, bible/xrefs/

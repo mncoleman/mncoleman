@@ -7,6 +7,7 @@ import { Loader2, Trash2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
     buildVerseHref,
+    readerUrl,
     formatReference,
     getBookSync,
     previewText,
@@ -397,8 +398,8 @@ function HoverCard({ store }: { store: VerseStore }) {
                     <Skeleton />
                 </div>
             )}
-            <a href={buildVerseHref(ref)} target="_blank" rel="noopener noreferrer" className="text-xs text-sky-600 hover:underline">
-                Open passage &rarr;
+            <a href={readerUrl(buildVerseHref(ref))} target="_blank" rel="noopener noreferrer" className="text-xs text-sky-600 hover:underline">
+                Open passage
             </a>
         </Floating>
     );

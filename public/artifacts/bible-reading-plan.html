@@ -285,7 +285,7 @@ function build(c){
   return{days,all};
 }
 const isOk=d=>d.ch.length?d.ch.every(x=>done.has(x)):false;
-const url=x=>"https://mncoleman.com/bible/"+B[C[x].b][0]+"/"+C[x].c+"/";
+const url=x=>"https://bible.mncoleman.com/read/"+B[C[x].b][0]+"/"+C[x].c;
 const runs=l=>{const r=[];for(const x of l){const e=r[r.length-1];if(e&&e.z===x-1&&C[x].b===C[e.a].b)e.z=x;else r.push({a:x,z:x})}return r};
 const rt=r=>{const b=B[C[r.a].b];return b[2].length===1?b[1]:(b[1]==="Psalms"&&r.a===r.z?"Psalm":b[1])+" "+C[r.a].c+(r.z>r.a?"–"+C[r.z].c:"")};
 const text=d=>[...runs(d.ch),...runs2(d.ex)].map(rt).join(", ");

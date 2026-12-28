@@ -1,8 +1,8 @@
 'use client';
 
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
-import Link from 'next/link';
 import * as Popover from '@radix-ui/react-popover';
+import { readerUrl } from '@/lib/bible/reference';
 import type { Passage } from '@/lib/bible-server';
 import { PassageText } from './Passage';
 import { TranslationToggle, useTranslation } from './translation';
@@ -50,10 +50,9 @@ export function VerseLink({
     return (
         <Popover.Root open={open} onOpenChange={setOpen}>
             <Popover.Anchor asChild>
-                <Link
+                <a
                     ref={anchor}
-                    href={href}
-                    prefetch={false}
+                    href={readerUrl(href)}
                     aria-describedby={open ? id : undefined}
                     className="rounded bg-[#e7f3f8] px-1 py-0.5 font-normal text-[#0b6e99] no-underline decoration-transparent transition-colors hover:bg-[#d3eaf3] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#0b6e99] dark:bg-[#1d3440] dark:text-[#7cc4e6] dark:hover:bg-[#244354] dark:focus-visible:outline-[#7cc4e6]"
                     onPointerDown={(e) => { pointer.current = e.pointerType; }}
@@ -71,7 +70,7 @@ export function VerseLink({
                     }}
                 >
                     {children}
-                </Link>
+                </a>
             </Popover.Anchor>
             <Popover.Portal>
                 <Popover.Content
@@ -97,9 +96,9 @@ export function VerseLink({
                     <div className="max-h-56 overflow-y-auto text-[13.5px] leading-relaxed">
                         <PassageText kjv={kjv} web={web} />
                     </div>
-                    <Link href={href} prefetch={false} className="mt-2 inline-block text-xs font-medium text-[#0b6e99] hover:underline dark:text-[#7cc4e6]">
-                        Open passage →
-                    </Link>
+                    <a href={readerUrl(href)} className="mt-2 inline-block text-xs font-medium text-[#0b6e99] hover:underline dark:text-[#7cc4e6]">
+                        Open passage
+                    </a>
                 </Popover.Content>
             </Popover.Portal>
         </Popover.Root>

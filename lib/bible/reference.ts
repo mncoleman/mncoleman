@@ -123,6 +123,14 @@ export function buildVerseHref(ref: VerseRef): string {
     return href;
 }
 
+/**
+ * Where a stored `/bible/...` link opens: the reader on bible.mncoleman.com. Content keeps the
+ * short stored form (public/_redirects covers it wherever it is rendered as is).
+ */
+export function readerUrl(href: string): string {
+    return href.replace(/^\/bible\//, 'https://bible.mncoleman.com/read/');
+}
+
 const HREF = /^\/bible\/([A-Za-z0-9]+)\/(\d+)(?:#v(\d+)(?:-(\d+))?)?$/;
 
 /** Inverse of `buildVerseHref`. Null for anything that is not exactly that shape. */
