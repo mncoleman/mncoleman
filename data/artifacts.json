@@ -106,5 +106,14 @@
     "type": "text/html",
     "size": 1980812,
     "uploadedAt": "2026-08-30T21:24:39.500Z"
+  },
+  {
+    "id": "c08ba72a-ce0d-41c5-8c14-8892845ee27a",
+    "name": "Bible Reading Plan Builder",
+    "filename": "bible-reading-plan.html",
+    "description": "Pick one of the five Bible Reading Challenge plans or change the dates, books and order to suit you. See where the challenge is today, check off your reading, and spread missed days over the time left.",
+    "type": "text/html",
+    "size": 43621,
+    "uploadedAt": "2026-12-28T00:27:11.000Z"
   }
 ]

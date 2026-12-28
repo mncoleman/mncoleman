@@ -1,0 +1,443 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bible Reading Plan Builder</title>
+<meta name="description" content="Pick one of the five Bible Reading Challenge plans or change it to suit you, then track your reading day by day.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700;900&family=Roboto+Mono:wght@400;500&display=swap">
+<style>
+:root{
+  --bg:hsl(0 0% 100%);--fg:hsl(0 0% 3.9%);--muted:hsl(0 0% 42%);--line:hsl(0 0% 89.8%);
+  --accent:hsl(0 0% 9%);--soft:hsl(0 0% 96.1%);--range:hsl(0 0% 83%);--good:hsl(142 72% 29%);
+  --radius:.5rem;--body:"Roboto",system-ui,sans-serif;--mono:"Roboto Mono",ui-monospace,Menlo,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:hsl(0 0% 3.9%);--fg:hsl(0 0% 98%);--muted:hsl(0 0% 63.9%);--line:hsl(0 0% 16%);
+  --accent:hsl(0 0% 98%);--soft:hsl(0 0% 12%);--range:hsl(0 0% 32%);--good:hsl(142 69% 58%);color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:hsl(0 0% 3.9%);--fg:hsl(0 0% 98%);--muted:hsl(0 0% 63.9%);--line:hsl(0 0% 16%);
+  --accent:hsl(0 0% 98%);--soft:hsl(0 0% 12%);--range:hsl(0 0% 32%);--good:hsl(142 69% 58%);color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 var(--body);-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+h1,h2,h3,p{margin:0}
+.wrap{max-width:1180px;margin:0 auto;padding:20px 16px 56px;display:grid;gap:32px}
+.wrap>*{min-width:0}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:24px}
+.back-home{display:flex;align-items:center;gap:.5rem;padding:.5rem .75rem;border:1px solid rgba(128,128,128,.32);border-radius:.5rem;background:rgba(128,128,128,.08);font-size:.78rem;font-weight:600;text-decoration:none;opacity:.85}
+.back-home:hover{opacity:1;background:rgba(128,128,128,.16)}
+svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+h1{font-weight:900;font-size:clamp(26px,4vw,36px);letter-spacing:-.01em;line-height:1.1;text-wrap:balance}
+.sub{color:var(--muted);max-width:64ch;margin-top:8px}
+.head{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;justify-content:space-between;padding-bottom:8px;border-bottom:2px solid var(--fg)}
+h2{font-weight:800;font-size:20px}
+.mut{color:var(--muted)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:36px;padding:6px 12px;border:1px solid var(--line);border-radius:var(--radius);background:var(--bg);font-weight:500;font-size:13px;text-decoration:none}
+.btn:hover{background:var(--soft)}
+.btn.pri{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+.btn.pri:hover{opacity:.88}
+.btn.ico{width:36px;padding:0}
+.btn:disabled{opacity:.35;cursor:default}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+
+/* challenge timeline */
+.plans{display:grid;margin-top:4px}
+.pl{display:grid;grid-template-columns:200px minmax(0,1fr);gap:16px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.pl b{display:block;font-size:15px}
+.pl .st{font-size:12px;color:var(--muted)}
+.mini{display:block;height:4px;margin-top:6px;border-radius:2px;background:var(--line);overflow:hidden}
+.mini i{display:block;height:100%;background:var(--fg)}
+.track{position:relative;display:flex;gap:3px}
+.seg{position:relative;overflow:hidden;min-width:0;height:36px;padding:0 4px;border:1px solid var(--line);border-radius:6px;background:var(--bg);font-size:12px;white-space:nowrap}
+.seg:hover{border-color:var(--fg)}
+.seg i{position:absolute;inset:0 auto 0 0;background:var(--soft)}
+.seg.now i{background:var(--range)}
+.seg span{position:relative}
+.seg.past{color:var(--muted)}
+.seg[aria-pressed=true]{background:var(--accent);color:var(--bg);border-color:var(--accent);font-weight:500}
+.seg[aria-pressed=true] i{background:var(--bg);opacity:.22}
+.tl{position:absolute;top:-10px;bottom:-10px;width:2px;background:var(--fg);pointer-events:none;box-shadow:0 0 0 1px var(--bg)}
+.legend{font-size:12px;color:var(--muted);margin-top:10px}
+
+/* builder */
+.main{display:grid;grid-template-columns:300px minmax(0,1fr);gap:32px;align-items:start}
+.set{display:grid;gap:20px}
+.f{display:grid;gap:8px;min-width:0}
+.f>.lb{font-weight:700;font-size:13px}
+.pills{display:flex;flex-wrap:wrap;gap:6px}
+.pill{min-height:34px;padding:5px 11px;border:1px solid var(--line);border-radius:999px;background:transparent;font-size:13px;font-weight:500}
+.pill:hover{background:var(--soft)}
+.pill[aria-pressed=true]{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+.wd{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.wd .pill{padding:0;border-radius:6px}
+.dates{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.date{display:grid;text-align:left;padding:7px 11px;border:1px solid var(--line);border-radius:var(--radius);background:var(--bg)}
+.date:hover{background:var(--soft)}
+.date small{color:var(--muted);font-size:12px}
+.chk{display:flex;gap:10px;align-items:center;padding:4px 0;border:0;background:none;text-align:left}
+.box{width:20px;height:20px;border:1.5px solid var(--muted);border-radius:5px;display:grid;place-content:center;flex:none}
+.box svg{width:13px;height:13px;stroke-width:3.5;visibility:hidden}
+[aria-checked=true]>.box{background:var(--accent);border-color:var(--accent);color:var(--bg)}
+[aria-checked=true]>.box svg{visibility:visible}
+.books{display:grid;gap:10px;max-height:320px;overflow:auto;padding:12px;border:1px solid var(--line);border-radius:var(--radius)}
+.books .pill{min-height:30px;padding:3px 9px;font-size:12px}
+.more{display:none}
+
+.out{display:grid;gap:20px;min-width:0}
+.card{border:1px solid var(--line);border-radius:var(--radius);padding:18px;display:grid;gap:14px}
+.cardtop{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.cardtop h3{font-size:18px;font-weight:700}
+.bk{display:grid;grid-template-columns:minmax(96px,auto) minmax(0,1fr);gap:6px 14px;align-items:baseline}
+.bk b{font-size:15px}
+.chs{display:flex;flex-wrap:wrap;gap:4px}
+.chs a{min-width:34px;height:32px;padding:0 6px;display:inline-grid;place-items:center;border:1px solid var(--line);border-radius:6px;text-decoration:none;font-variant-numeric:tabular-nums}
+.chs a:hover{background:var(--soft);border-color:var(--fg)}
+.chs.done a{color:var(--muted);background:var(--soft)}
+.done-btn[aria-pressed=true]{background:var(--good);border-color:var(--good);color:var(--bg)}
+.prog{display:grid;gap:6px}
+.pbar{position:relative;height:8px;border-radius:4px;background:var(--line);overflow:hidden}
+.pbar i{position:absolute;inset:0 auto 0 0;background:var(--good)}
+.pbar u{position:absolute;top:0;bottom:0;width:2px;background:var(--fg)}
+.note{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:12px 14px;border:1px dashed var(--muted);border-radius:var(--radius)}
+.seg2{display:inline-flex;border:1px solid var(--line);border-radius:var(--radius);padding:3px;gap:2px}
+.seg2 button{min-height:30px;padding:4px 12px;border:0;border-radius:5px;background:transparent;color:var(--muted);font-weight:500;font-size:13px}
+.seg2 button[aria-pressed=true]{background:var(--accent);color:var(--bg)}
+.bar{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center}
+.mo{position:sticky;top:0;z-index:1;background:var(--bg);padding:10px 0 6px;font-weight:700;border-bottom:1px solid var(--line)}
+.day{display:grid;grid-template-columns:24px 92px minmax(0,1fr) 56px;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.day .chk{padding:4px 0;margin:-4px 0}
+.day .dt{color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.day .min{text-align:right;color:var(--muted);font-size:12px;white-space:nowrap}
+.day.today .dt{color:var(--fg);font-weight:700}
+.day.today{box-shadow:-10px 0 0 var(--bg),-12px 0 0 var(--fg)}
+.day.ok .rf{color:var(--muted)}
+.day .box,.day [aria-checked=true]>.box{border-radius:5px}
+.day [aria-checked=true]>.box{background:var(--good);border-color:var(--good)}
+.rf a{text-decoration:none;display:inline-block}.rf a:hover{text-decoration:underline}
+.cals{display:grid;gap:24px}
+.cg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:8px}
+.cg .h{font-size:12px;color:var(--muted);text-align:center}
+.cd{min-height:78px;padding:5px 6px;border:1px solid var(--line);border-radius:6px;background:var(--bg);text-align:left;display:flex;flex-direction:column;gap:2px;font-size:11px;line-height:1.3;overflow:hidden;overflow-wrap:anywhere}
+button.cd:hover{border-color:var(--fg)}
+.cd.off{border-color:transparent;color:var(--muted)}
+.cd b{font-size:12px;font-weight:500}
+.cd.today{border:2px solid var(--fg)}
+.cd.ok{background:var(--soft);color:var(--muted)}.cd.ok b{color:var(--good);font-weight:700}
+footer{color:var(--muted);font-size:12px;max-width:76ch;display:grid;gap:6px;border-top:1px solid var(--line);padding-top:16px}
+
+/* date picker */
+#dp{position:absolute;z-index:20;width:284px;padding:12px;background:var(--bg);border:1px solid var(--line);border-radius:var(--radius);box-shadow:0 10px 30px rgb(0 0 0/.18)}
+#dp .nav{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+#dp .g{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}
+#dp .g span{font-size:11px;color:var(--muted)}
+#dp .g button{height:34px;border:0;border-radius:6px;background:none;font-variant-numeric:tabular-nums}
+#dp .g button:hover{background:var(--soft)}
+#dp .g button.t{font-weight:900;text-decoration:underline}
+#dp .g button[aria-pressed=true]{background:var(--accent);color:var(--bg)}
+#dp .g button:disabled{opacity:.3;cursor:default;background:none}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--accent);color:var(--bg);padding:10px 16px;border-radius:var(--radius);z-index:30;max-width:calc(100vw - 32px)}
+.ptitle{display:none}
+
+@media (max-width:900px){
+  .main{grid-template-columns:minmax(0,1fr);gap:20px}
+  .more{display:flex;width:100%}
+  .set.closed>.body{display:none}
+}
+.set>.body{display:grid;gap:20px}
+@media (max-width:640px){
+  .pl{grid-template-columns:minmax(0,1fr);gap:8px}
+  .pl .nm{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+  .seg{font-size:11px;padding:0 1px;height:40px}
+  .day{grid-template-columns:24px 78px minmax(0,1fr) 46px;gap:8px}
+  .cd{min-height:52px;padding:4px;font-size:9.5px}
+  .cd em{display:none}
+  .bk{grid-template-columns:minmax(0,1fr);gap:4px}
+  .card{padding:14px}
+}
+.cd em{font-style:normal}
+@media print{
+  :root,:root[data-theme="dark"],:root:not([data-theme="light"]){--bg:#fff;--fg:#000;--muted:#444;--line:#ccc;color-scheme:light}
+  .top,.sub,h1,#status,.set,.card,.note,.bar,footer,#toast,#dp{display:none!important}
+  .wrap{padding:0;max-width:none}.main{display:block}
+  .ptitle{display:block;margin-bottom:8px}
+  .list{columns:3;column-gap:18px;font-size:9px}
+  .mo{position:static;padding:4px 0 2px;break-after:avoid}
+  .day{grid-template-columns:12px 54px minmax(0,1fr);gap:5px;padding:2px 0;break-inside:avoid}
+  .day.today{box-shadow:none}.day .min{display:none}
+  .box{width:10px;height:10px}.box svg{width:7px;height:7px}
+  .cals .cm{break-inside:avoid}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="top">
+      <a class="back-home" href="https://mncoleman.com/artifacts/"><svg class="i" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7M19 12H5"/></svg>Back to Artifacts</a>
+      <button class="btn ico" id="theme" aria-label="Switch between light and dark"><svg class="i" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></button>
+    </div>
+    <h1>Bible Reading Plan Builder</h1>
+    <p class="sub">Start with one of the five Bible Reading Challenge plans and read along with the group, or change the dates, books and order to make it your own.</p>
+  </header>
+
+  <section id="status" aria-labelledby="sh">
+    <div class="head"><h2 id="sh">Where the challenge is today</h2>
+      <div class="row"><button class="btn ico" id="yp" aria-label="Previous year"><svg class="i" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button><b id="yr"></b><button class="btn ico" id="yn" aria-label="Next year"><svg class="i" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button></div></div>
+    <div class="plans" id="plans"></div>
+    <p class="legend" id="legend"></p>
+  </section>
+
+  <div class="main">
+    <section class="set closed" id="set" aria-label="Plan settings">
+      <button class="btn more" id="more" aria-expanded="false">Change this plan</button>
+      <div class="body" id="body"></div>
+    </section>
+    <section class="out" id="out" aria-label="Your plan"></section>
+  </div>
+
+  <footer>
+    <p>Days are balanced by word count, so a day of short psalms has more chapters than a day in Numbers. Word counts come from the King James Version. Reading times are estimates.</p>
+    <p>Chapter links open on mncoleman.com in the KJV or World English Bible. Your plan and progress are saved in this browser only.</p>
+    <p>More plans and tools, and how to join the group: <a href="https://matthewcoleman.notion.site/Bible-Plan-Resources-14bc6cc793dc80308f49f3981cc72862">Bible Plan Resources</a></p>
+  </footer>
+</div>
+<div id="dp" role="dialog" aria-label="Choose a date" hidden></div>
+<div id="toast" role="status" hidden></div>
+<script>
+"use strict";
+// [OSIS id, name, KJV words per chapter]
+const B=[["Gen","Genesis",[797,632,695,632,504,579,584,586,658,496,606,536,457,606,471,412,679,867,1108,498,775,629,539,1816,706,889,1263,621,830,1022,1417,794,508,790,664,845,942,819,666,580,1404,977,938,874,731,766,965,639,766,687]],["Exod","Exodus",[457,657,791,891,594,753,692,936,982,899,325,1493,675,931,713,1062,465,760,702,561,893,790,827,492,926,937,558,1235,1341,970,438,1092,710,1003,820,892,738,832,1030,821]],["Lev","Leviticus",[525,486,511,1157,723,892,1056,988,624,628,1115,262,1857,1713,919,1157,553,667,898,836,587,879,1222,551,1531,1247,956]],["Num","Numbers",[1333,828,1291,1416,898,742,1939,687,722,891,1056,384,741,1180,1068,1341,335,1111,683,791,931,1201,743,659,445,1446,610,779,954,503,1208,1009,928,630,965,445]],["Deut","Deuteronomy",[1262,1021,815,1503,921,643,843,566,963,604,950,1055,627,707,707,710,707,611,608,646,731,894,685,681,562,667,599,2075,851,665,1041,1306,805,320]],["Josh","Joshua",[573,768,566,706,550,904,927,1221,800,1393,717,486,825,485,1032,253,660,770,944,308,1026,1321,574,1044]],["Judg","Judges",[962,692,842,761,755,1295,952,987,1667,473,1235,399,765,706,648,1110,385,1035,1102,1455,740]],["Ruth","Ruth",[649,763,541,621]],["1Sam","1 Samuel",[782,1104,549,733,439,752,510,541,990,863,503,771,697,1606,981,680,1719,845,696,1289,499,761,831,661,1452,849,385,835,421,956,348]],["2Sam","2 Samuel",[712,911,1143,434,624,713,858,447,408,608,814,992,1148,1117,1118,738,935,1096,1473,848,778,951,878,855]],["1Kgs","1 Kings",[1499,1510,850,706,527,1018,1482,2139,826,839,1253,1038,1138,987,951,1035,680,1397,732,1480,908,1517]],["2Kgs","2 Kings",[669,848,848,1369,975,1019,824,954,1205,1203,738,688,775,881,1092,656,1245,1220,1148,660,747,712,1477,584,982]],["1Chr","1 Chronicles",[683,846,347,852,664,1341,831,491,960,364,944,987,386,357,714,850,779,399,630,289,914,605,681,541,543,710,805,864,988]],["2Chr","2 Chronicles",[530,645,481,595,497,1402,748,536,882,560,486,481,642,448,518,479,459,1050,352,1148,623,444,788,933,970,721,244,896,1157,869,757,1084,780,1223,900,741]],["Ezra","Ezra",[371,998,547,769,583,778,863,990,617,924]],["Neh","Nehemiah",[390,718,896,716,636,602,1176,686,1328,652,788,930,962]],["Esth","Esther",[716,806,552,517,494,476,345,650,984,93]],["Job","Job",[641,387,434,336,447,482,394,340,544,402,337,399,413,410,549,375,262,342,475,521,522,482,280,481,90,206,373,455,404,514,691,375,524,615,254,495,402,659,477,361,507,441]],["Ps","Psalms",[130,206,139,165,245,159,327,166,367,350,128,147,107,149,99,206,311,918,272,144,246,581,118,178,342,183,340,201,179,231,498,241,350,347,564,223,702,361,270,400,240,281,130,451,327,204,143,229,337,400,322,165,152,110,435,225,230,218,339,211,133,228,194,184,267,327,111,698,670,102,471,369,423,413,189,193,330,1225,277,334,288,116,273,226,207,313,113,296,879,320,288,258,92,356,199,226,189,170,157,86,173,455,342,598,632,762,685,206,534,142,177,172,142,106,274,287,33,465,2423,88,110,124,94,121,108,94,110,101,119,116,60,276,69,44,329,353,165,172,410,239,203,151,252,302,331,178,299,202,143,85]],["Prov","Proverbs",[519,309,541,418,354,546,411,562,288,527,524,476,400,572,544,543,476,381,506,498,501,495,566,580,522,459,460,528,425,640,467]],["Eccl","Ecclesiastes",[380,734,517,380,533,301,618,515,555,402,273,372]],["Song","Song of Solomon",[326,351,287,363,397,282,292,360]],["Isa","Isaiah",[758,568,587,210,863,366,693,558,599,928,519,134,576,856,266,415,428,255,730,169,417,676,469,592,381,550,405,814,742,1059,322,436,585,522,277,690,1131,592,268,796,804,676,711,886,774,342,471,627,867,365,771,405,387,493,399,361,569,522,591,665,380,362,538,308,753,811]],["Jer","Jeremiah",[528,1019,802,861,874,827,970,706,772,674,749,544,739,688,702,699,829,659,541,594,498,837,1186,361,1138,800,762,540,1005,717,1294,1432,842,824,657,1110,611,984,545,681,664,774,460,1228,152,821,215,1172,1180,1460,1853,1074]],["Lam","Lamentations",[758,883,876,598,296]],["Ezek","Ezekiel",[870,273,809,519,628,470,768,655,400,659,721,799,738,746,205,1820,773,919,356,1601,945,840,1322,774,508,727,907,809,714,760,680,1077,1071,958,402,1180,870,776,928,1530,802,568,907,1031,882,880,780,1045]],["Dan","Daniel",[589,1500,992,1290,995,905,926,852,966,647,1529,411]],["Hos","Hosea",[355,678,156,465,368,254,398,330,468,425,308,311,426,232]],["Joel","Joel",[508,958,567]],["Amos","Amos",[455,441,397,432,658,399,471,414,549]],["Obad","Obadiah",[669]],["Jonah","Jonah",[514,214,260,332]],["Mic","Micah",[452,400,354,476,447,440,583]],["Nah","Nahum",[394,371,519]],["Hab","Habakkuk",[423,563,489]],["Zeph","Zephaniah",[556,463,598]],["Hag","Haggai",[451,679]],["Zech","Zechariah",[622,317,296,365,338,424,378,703,537,408,502,462,337,754]],["Mal","Malachi",[487,546,565,183]],["Matt","Matthew",[473,619,387,557,1081,794,626,773,837,919,668,1168,1367,721,785,688,620,869,719,779,1126,828,833,1047,995,1625,1359,421]],["Mark","Mark",[930,724,663,923,952,1323,806,842,1164,1218,778,1058,828,1595,913,449]],["Luke","Luke",[1583,1094,1017,1021,949,1229,1209,1431,1457,992,1331,1407,864,812,725,752,809,868,1047,954,820,1396,1117,1055]],["John","John",[1004,510,763,1094,1001,1506,1002,1307,876,820,1157,1060,826,731,613,789,636,947,1010,749,693]],["Acts","Acts",[661,1021,634,865,1026,355,1430,883,1046,1108,667,662,1272,627,925,943,855,664,975,882,1067,773,921,640,711,781,1033,818]],["Rom","Romans",[714,604,562,546,480,484,605,903,719,461,818,397,361,525,742,501]],["1Cor","1 Corinthians",[649,373,459,509,321,465,959,309,671,667,718,593,270,887,1166,446]],["2Cor","2 Corinthians",[591,401,389,406,487,357,452,568,355,437,718,589,315]],["Gal","Galatians",[453,573,648,610,447,353]],["Eph","Ephesians",[508,453,410,617,564,470]],["Phil","Philippians",[632,601,483,467]],["Col","Colossians",[656,503,457,363]],["1Thess","1 Thessalonians",[253,479,295,396,414]],["2Thess","2 Thessalonians",[291,381,350]],["1Tim","1 Timothy",[432,247,324,310,470,461]],["2Tim","2 Timothy",[438,506,297,425]],["Titus","Titus",[337,265,294]],["Phlm","Philemon",[430]],["Heb","Hebrews",[338,472,362,404,321,425,607,387,678,784,922,696,501]],["Jas","James",[544,528,378,369,485]],["1Pet","1 Peter",[597,549,551,479,300]],["2Pet","2 Peter",[488,581,484]],["1John","1 John",[247,735,534,480,520]],["2John","2 John",[298]],["3John","3 John",[294]],["Jude","Jude",[608]],["Rev","Revelation",[592,802,658,348,435,540,491,397,592,353,580,497,538,651,252,567,522,747,634,477,749,573]]];
+const PL=[{id:"60",n:"60 Day",m:2,s:[1,3,5,7,9,11]},{id:"90",n:"90 Day",m:3,s:[1,4,7,10]},{id:"120",n:"120 Day",m:4,s:[1,5,9]},{id:"bi",n:"Biannual",m:6,s:[1,7]},{id:"yr",n:"Annual",m:12,s:[1]}];
+const MO="January February March April May June July August September October November December".split(" "),WD="Sunday Monday Tuesday Wednesday Thursday Friday Saturday".split(" ");
+const HEB="Gen Exod Lev Num Deut Josh Judg 1Sam 2Sam 1Kgs 2Kgs Isa Jer Ezek Hos Joel Amos Obad Jonah Mic Nah Hab Zeph Hag Zech Mal Ps Prov Job Song Ruth Lam Eccl Esth Dan Ezra Neh 1Chr 2Chr".split(" ");
+const OT=[...Array(39).keys()],NT=[...Array(27).keys()].map(i=>i+39),ALL=[...OT,...NT],GOS=[39,40,41,42];
+const C=[],OFF=[];B.forEach((b,i)=>{OFF.push(C.length);b[2].forEach((w,c)=>C.push({b:i,c:c+1,w}))});
+const PS=OFF[18],PR=OFF[19];
+const $=s=>document.querySelector(s);
+const CK='<span class="box"><svg class="i" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></span>';
+
+/* dates are whole-day numbers, so time zones and DST never shift a day */
+const dn=(y,m,d)=>Math.round(Date.UTC(y,m,d)/864e5),D=n=>{const t=new Date(n*864e5);return{y:t.getUTCFullYear(),m:t.getUTCMonth(),d:t.getUTCDate(),w:t.getUTCDay()}};
+const now=()=>{const t=new Date();return dn(t.getFullYear(),t.getMonth(),t.getDate())};
+let T=now();
+const iso=n=>new Date(n*864e5).toISOString().slice(0,10);
+const pIso=s=>{const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(s||"");if(!m)return null;const n=dn(+m[1],m[2]-1,+m[3]);return iso(n)===s?n:null};
+const sh=(n,y)=>{const d=D(n);return MO[d.m].slice(0,3)+" "+d.d+(y?", "+d.y:"")};
+const pl=(n,w)=>n.toLocaleString("en-US")+" "+w+(n===1?"":"s");
+
+const cyc=(p,y,i)=>({p,y,i,k:p.id+"-"+y+"-"+(i+1),a:dn(y,p.s[i]-1,1),z:dn(y,p.s[i]-1+p.m,0)});
+const byKey=k=>{const m=/^(60|90|120|bi|yr)-(20\d\d)-(\d)$/.exec(k||"");if(!m)return null;const p=PL.find(p=>p.id===m[1]);return p.s[m[3]-1]?cyc(p,+m[2],m[3]-1):null};
+const curCyc=p=>{const y=D(T).y;return p.s.map((_,i)=>cyc(p,y,i)).find(c=>T>=c.a&&T<=c.z)};
+const nextCyc=c=>c.p.s[c.i+1]?cyc(c.p,c.y,c.i+1):cyc(c.p,c.y+1,0);
+const fresh=c=>({k:c.k,start:c.a,end:c.z,books:[...ALL],order:"bible",days:[0,1,2,3,4,5,6],ps:0,pr:0,wpm:220,rb:null});
+
+/* storage */
+let mem={cur:null,p:{},view:"list"};
+try{const s=JSON.parse(localStorage.getItem("brp1"));if(s&&s.p)mem=s}catch(e){}
+const save=()=>{try{localStorage.setItem("brp1",JSON.stringify(mem))}catch(e){}};
+const open_=k=>{const c=byKey(k);if(!mem.p[k])mem.p[k]={cfg:fresh(c),done:[]};mem.cur=k;done=new Set(mem.p[k].done);focus=null;ty=c.y};
+let done=new Set(),focus=null,ty,plan,booksOpen=false,cfg;
+
+(function init(){
+  const h=new URLSearchParams(location.hash.slice(1)),hk=byKey(h.get("plan"));
+  if(hk){
+    open_(hk.k);const c=fresh(hk),a=pIso(h.get("start")),z=pIso(h.get("end"));
+    if(a!==null&&z!==null&&z>=a&&z-a<1096){c.start=a;c.end=z}
+    if(h.get("books")){const l=h.get("books").split(".").flatMap(t=>{const[x,y]=t.split("-").map(id=>B.findIndex(b=>b[0]===id));return x<0||y<0?[]:ALL.slice(x,(y===undefined?x:y)+1)});if(l.length)c.books=[...new Set(l)].sort((x,y)=>x-y)}
+    if(["bible","hebrew","both"].includes(h.get("order")))c.order=h.get("order");
+    const w=[...new Set((h.get("days")||"").replace(/[^0-6]/g,""))].map(Number).sort();if(w.length)c.days=w;
+    c.ps=+(h.get("psalm")==="1");c.pr=+(h.get("proverb")==="1");
+    mem.p[hk.k].cfg=c;save();history.replaceState(null,"",location.pathname+location.search);
+  }else if(byKey(mem.cur))open_(mem.cur);
+  else{const c=curCyc(PL[1]);open_((c.z-T<14?nextCyc(c):c).k)}
+})();
+
+/* split a run of chapters into k days, minimising squared word counts */
+function split(ch,k){
+  const n=ch.length;if(!n)return Array.from({length:k},()=>[]);
+  if(k>=n){const r=Array.from({length:k},()=>[]);ch.forEach((c,j)=>r[Math.floor(j*k/n)].push(c));return r}
+  const S=new Float64Array(n+1);ch.forEach((c,i)=>S[i+1]=S[i]+C[c].w);
+  const cap=S[n]/k*2.5;let p=new Float64Array(n+1).fill(Infinity);p[0]=0;const bk=[];
+  for(let i=1;i<=k;i++){const q=new Float64Array(n+1).fill(Infinity),b=new Int16Array(n+1);
+    for(let j=i;j<=n-(k-i);j++)for(let t=j-1;t>=i-1;t--){const w=S[j]-S[t];if(w>cap&&t<j-1)break;const v=p[t]+w*w;if(v<q[j]){q[j]=v;b[j]=t}}
+    bk.push(b);p=q}
+  const r=[];for(let i=k,j=n;i>0;i--){const t=bk[i-1][j];r.unshift(ch.slice(t,j));j=t}
+  return r;
+}
+function build(c){
+  const bs=c.order==="hebrew"?[...HEB.map(id=>B.findIndex(b=>b[0]===id)),...NT].filter(i=>c.books.includes(i)):c.books;
+  const base=new Set(c.rb?c.rb.base:[]);
+  const seq=f=>bs.filter(f).flatMap(i=>B[i][2].map((_,x)=>OFF[i]+x)),all=seq(()=>1);
+  const dates=[];let idx=0;for(let d=c.start;d<=c.end;d++)if(c.days.includes(D(d).w)){if(!c.rb||d>=c.rb.from)dates.push([d,idx]);idx++}
+  const left=g=>g.filter(x=>!base.has(x));
+  const tr=c.order==="both"?[left(seq(i=>i<39)),left(seq(i=>i>38))]:[left(all)];
+  const parts=dates.length?tr.map(t=>split(t,dates.length)):[];
+  const days=dates.map(([d,n],i)=>{const ch=parts.flatMap(p=>p[i]),ex=[];
+    if(c.ps)ex.push(PS+n%150);if(c.pr)ex.push(PR+D(d).d-1);
+    return{d,ch,ex,w:[...ch,...ex].reduce((s,x)=>s+C[x].w,0)}});
+  return{days,all};
+}
+const isOk=d=>d.ch.length?d.ch.every(x=>done.has(x)):false;
+const url=x=>"https://mncoleman.com/bible/"+B[C[x].b][0]+"/"+C[x].c+"/";
+const runs=l=>{const r=[];for(const x of l){const e=r[r.length-1];if(e&&e.z===x-1&&C[x].b===C[e.a].b)e.z=x;else r.push({a:x,z:x})}return r};
+const rt=r=>{const b=B[C[r.a].b];return b[2].length===1?b[1]:(b[1]==="Psalms"&&r.a===r.z?"Psalm":b[1])+" "+C[r.a].c+(r.z>r.a?"–"+C[r.z].c:"")};
+const text=d=>[...runs(d.ch),...runs2(d.ex)].map(rt).join(", ");
+const runs2=l=>l.map(x=>({a:x,z:x}));
+const mins=w=>{const m=Math.round(w/cfg.wpm);return m<1?"":m<60?m+" min":Math.floor(m/60)+"h "+(m%60?m%60+"m":"")};
+const isCustom=()=>{const f=fresh(byKey(cfg.k));return JSON.stringify({...cfg,rb:0,wpm:0})!==JSON.stringify({...f,rb:0,wpm:0})};
+const title=()=>{const c=byKey(cfg.k);return c.p.n+(isCustom()?" plan, customized":" plan")};
+
+/* rendering */
+function render(){
+  cfg=mem.p[mem.cur].cfg;plan=build(cfg);
+  if(focus===null||!plan.days.some(d=>d.d===focus)){const n=plan.days.find(d=>d.d>=T);focus=n?n.d:plan.days.length?plan.days[plan.days.length-1].d:null}
+  const a=document.activeElement&&document.activeElement.dataset?document.activeElement.dataset.a:null;
+  rStatus();rSet();rOut();
+  if(a){const e=document.querySelector('[data-a="'+a+'"]');if(e)e.focus({preventScroll:true})}
+}
+function rStatus(){
+  $("#yr").textContent=ty;const y0=dn(ty,0,1),yl=dn(ty+1,0,1)-y0;
+  $("#yp").disabled=ty<=2025;$("#yn").disabled=ty>=2099;
+  $("#plans").innerHTML=PL.map(p=>{
+    const c=curCyc(p),n=c.z-c.a+1,i=T-c.a+1,l=c.z-T;
+    const st=i===1?"Starts today, ends "+sh(c.z):"Day "+i+" of "+n+", "+(l?l===1?"ends tomorrow":"ends "+sh(c.z):"ends today");
+    return '<div class="pl"><div><div class="nm"><b>'+p.n+'</b><span class="st">'+st+'</span></div><span class="mini"><i style="width:'+i/n*100+'%"></i></span></div><div class="track">'+p.s.map((s,j)=>{
+      const q=cyc(p,ty,j),len=q.z-q.a+1,f=Math.max(0,Math.min(1,(T-q.a+1)/len)),on=T>=q.a&&T<=q.z;
+      const a=MO[s-1].slice(0,3),z=MO[D(q.z).m].slice(0,3);
+      return '<button class="seg'+(on?" now":T>q.z?" past":"")+'" style="flex:'+len+' 1 0" data-a="k:'+q.k+'" aria-pressed="'+(q.k===mem.cur)+'" aria-label="'+p.n+" plan, "+sh(q.a,1)+" to "+sh(q.z,1)+'"><i style="width:'+f*100+'%"></i><span>'+a+"–"+z+"</span></button>"}).join("")+
+      (T>=y0&&T<y0+yl?'<div class="tl" style="left:'+((T-y0+.5)/yl*100)+'%"></div>':"")+"</div></div>"}).join("");
+  const nx=PL.map(p=>nextCyc(curCyc(p))).sort((a,b)=>a.a-b.a),f=nx.filter(c=>c.a===nx[0].a),dl=nx[0].a-T;
+  $("#legend").textContent=(f.length===5?"All five plans start over ":"Next to start: "+f.map(c=>c.p.n).join(" and ")+", ")+(dl===1?"tomorrow":"in "+dl+" days")+", on "+sh(nx[0].a,1)+". Choose any block to load that plan.";
+}
+const same=(a,b)=>a.length===b.length&&a.every((x,i)=>x===b[i]);
+function rSet(){
+  const P=(a,on,t)=>'<button class="pill" data-a="'+a+'" aria-pressed="'+!!on+'">'+t+"</button>",bs=cfg.books,
+    pre=[["all",ALL,"Whole Bible"],["ot",OT,"Old Testament"],["nt",NT,"New Testament"],["gos",GOS,"Gospels"]],hit=pre.some(x=>same(x[1],bs));
+  const X=(a,on,t)=>'<button class="chk" role="checkbox" data-a="'+a+'" aria-checked="'+!!on+'">'+CK+"<span>"+t+"</span></button>";
+  const late=T>cfg.start&&T<cfg.end&&!cfg.rb&&!done.size;
+  $("#body").innerHTML=
+  '<div class="f"><span class="lb">Dates</span><div class="dates"><button class="date" data-a="d:start"><small>Start</small>'+sh(cfg.start,1)+'</button><button class="date" data-a="d:end"><small>Finish</small>'+sh(cfg.end,1)+'</button></div><span class="mut">'+pl(cfg.end-cfg.start+1,"day")+(plan.days.length&&!cfg.rb&&plan.days.length<cfg.end-cfg.start+1?", reading on "+plan.days.length:"")+"</span>"+
+    (late?'<button class="btn" data-a="late">Start today, finish '+sh(cfg.end)+"</button>":"")+"</div>"+
+  '<div class="f"><span class="lb">Days I read</span><div class="wd">'+WD.map((w,i)=>'<button class="pill" data-a="w:'+i+'" aria-label="'+w+'" aria-pressed="'+cfg.days.includes(i)+'">'+w.slice(0,2)+"</button>").join("")+"</div></div>"+
+  '<div class="f"><span class="lb">Books</span><div class="pills">'+pre.map(x=>P("b:"+x[0],same(x[1],bs),x[2])).join("")+'<button class="pill" data-a="bo" aria-expanded="'+booksOpen+'" aria-pressed="'+!hit+'">'+(hit?"Choose books":pl(bs.length,"book")+" chosen")+"</button></div>"+
+    (booksOpen?'<div class="books">'+[["Old Testament",OT],["New Testament",NT]].map(g=>'<div class="f"><span class="mut">'+g[0]+'</span><div class="pills">'+g[1].map(i=>P("t:"+i,bs.includes(i),B[i][1])).join("")+"</div></div>").join("")+"</div>":"")+"</div>"+
+  '<div class="f"><span class="lb">Order</span><div class="pills">'+P("o:bible",cfg.order==="bible","Bible order")+P("o:both",cfg.order==="both","Old and New each day")+P("o:hebrew",cfg.order==="hebrew","Hebrew Bible order")+"</div></div>"+
+  '<div class="f"><span class="lb">Add to every day</span>'+X("ps",cfg.ps,"One psalm")+X("pr",cfg.pr,"The proverb for that date")+"</div>"+
+  '<div class="f"><span class="lb">Reading speed</span><div class="pills">'+P("s:150",cfg.wpm===150,"Slow")+P("s:220",cfg.wpm===220,"Average")+P("s:300",cfg.wpm===300,"Fast")+"</div></div>"+
+  (isCustom()?'<button class="btn" data-a="reset">Go back to the group’s '+byKey(cfg.k).p.n+" plan</button>":"");
+}
+function rOut(){
+  const ds=plan.days,o=$("#out"),tot=plan.all.reduce((s,x)=>s+C[x].w,0),got=plan.all.reduce((s,x)=>s+(done.has(x)?C[x].w:0),0);
+  let h='<div class="head"><h2>'+title()+'</h2><span class="mut">'+sh(cfg.start,1)+" to "+sh(cfg.end,1)+"</span></div>"+'<div class="ptitle">'+pl(ds.length,"reading day")+"</div>";
+  if(!ds.length){o.innerHTML=h+'<div class="note">There are no reading days between those dates. Pick a later finish or more days of the week.</div>';return}
+  const i=ds.findIndex(d=>d.d===focus),d=ds[i],ok=isOk(d),avg=ds.reduce((s,x)=>s+x.w,0)/ds.length;
+  const miss=ds.filter(x=>x.d<T&&x.ch.length&&!isOk(x)),mch=miss.reduce((s,x)=>s+x.ch.filter(y=>!done.has(y)).length,0);
+  const due=(cfg.rb?plan.all.filter(x=>cfg.rb.base.includes(x)):[]).concat(ds.filter(x=>x.d<T).flatMap(x=>x.ch)).reduce((s,x)=>s+C[x].w,0);
+  const lab=d.d===T?"Today, ":d.d===T+1?"Tomorrow, ":"",dd=D(d.d);
+  const grp={};[...d.ch,...d.ex].forEach(x=>(grp[C[x].b]=grp[C[x].b]||new Set).add(x));
+  h+='<div class="card"><div class="cardtop"><div><h3>'+lab+WD[dd.w]+" "+sh(d.d)+'</h3><span class="mut">Reading day '+(cfg.rb?ds.length&&(i+1)+" of "+ds.length+" left":(i+1)+" of "+ds.length)+(mins(d.w)?", about "+mins(d.w):"")+'</span></div><div class="row" style="flex-wrap:nowrap"><button class="btn ico" data-a="prev" aria-label="Previous reading day"'+(i?"":" disabled")+'><svg class="i" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button><button class="btn ico" data-a="next" aria-label="Next reading day"'+(i<ds.length-1?"":" disabled")+'><svg class="i" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button></div></div>'+
+    (Object.keys(grp).length?'<div class="bk">'+Object.keys(grp).map(b=>"<b>"+B[b][1]+'</b><div class="chs'+(ok?" done":"")+'">'+[...grp[b]].map(x=>'<a href="'+url(x)+'" target="_blank" rel="noopener" aria-label="Read '+rt({a:x,z:x})+'">'+C[x].c+"</a>").join("")+"</div>").join("")+"</div>":'<p class="mut">Nothing new to read. Use it to catch up.</p>')+
+    '<div class="row">'+(d.ch.length?'<button class="btn done-btn'+(ok?"":" pri")+'" data-a="mark" aria-pressed="'+ok+'">'+(ok?"Read":"Mark as read")+"</button>":"")+(T>=ds[0].d&&d.d!==T&&ds.some(x=>x.d===T)?'<button class="btn" data-a="today">Go to today</button>':"")+"</div></div>";
+  h+='<div class="prog"><div class="bar"><b>'+(tot?Math.round(got/tot*100):0)+'% read</b><span class="mut">About '+mins(avg)+" a day</span></div>"+'<div class="pbar" role="progressbar" aria-label="Plan progress" aria-valuenow="'+Math.round(got/tot*100)+'" aria-valuemin="0" aria-valuemax="100"><i style="width:'+got/tot*100+'%"></i>'+(T>cfg.start&&T<=cfg.end?'<u style="left:calc('+Math.min(100,due/tot*100)+'% - 1px)"></u>':"")+"</div>"+(T>cfg.start&&T<=cfg.end?'<span class="mut">The line shows where the schedule is.</span>':"")+"</div>";
+  if(mch&&T<=cfg.end&&(done.size||cfg.rb))h+='<div class="note"><span>You have '+pl(mch,"chapter")+' to catch up on.</span><button class="btn pri" data-a="rb">Spread them over the days left</button></div>';
+  if(cfg.rb)h+='<div class="note"><span>Rescheduled from '+sh(cfg.rb.from)+". The "+pl(cfg.rb.base.length,"chapter")+' you had already read '+(cfg.rb.base.length===1?"is":"are")+' left out below.</span><button class="btn" data-a="unrb">Undo</button></div>';
+  h+='<div class="bar"><div class="seg2" role="group" aria-label="View"><button data-a="v:list" aria-pressed="'+(mem.view!=="cal")+'">List</button><button data-a="v:cal" aria-pressed="'+(mem.view==="cal")+'">Calendar</button></div><div class="row"><button class="btn" data-a="link">Copy link</button><button class="btn" data-a="ics">Add to calendar</button><button class="btn" data-a="csv">Spreadsheet</button><button class="btn" data-a="print">Print</button></div></div>';
+  h+=mem.view==="cal"?rCal(ds):rList(ds);
+  if(done.size)h+='<div><button class="btn" data-a="clear">Clear my progress on this plan</button></div>';
+  o.innerHTML=h;
+}
+function rList(ds){let m=-1,h='<div class="list">';
+  for(const x of ds){const d=D(x.d),k=d.y*12+d.m,ok=isOk(x);if(k!==m){m=k;h+='<div class="mo">'+MO[d.m]+" "+d.y+"</div>"}
+    h+='<div class="day'+(ok?" ok":"")+(x.d===T?" today":"")+'">'+(x.ch.length?'<button class="chk" role="checkbox" data-a="m:'+x.d+'" aria-checked="'+ok+'" aria-label="'+sh(x.d)+' read">'+CK+"</button>":"<span></span>")+'<span class="dt">'+WD[d.w].slice(0,3)+" "+sh(x.d)+'</span><span class="rf">'+([...runs(x.ch),...runs2(x.ex)].map(r=>'<a href="'+url(r.a)+'" target="_blank" rel="noopener">'+rt(r)+"</a>").join(", ")||'<span class="mut">Catch-up day</span>')+'</span><span class="min">'+mins(x.w)+"</span></div>"}
+  return h+"</div>"}
+function rCal(ds){const by=new Map(ds.map(x=>[x.d,x]));let h='<div class="cals">';const a=D(ds[0].d),z=D(ds[ds.length-1].d);
+  for(let k=a.y*12+a.m;k<=z.y*12+z.m;k++){const y=Math.floor(k/12),m=k%12,f=dn(y,m,1),l=dn(y,m+1,0);
+    h+='<div class="cm"><b>'+MO[m]+" "+y+'</b><div class="cg">'+WD.map(w=>'<span class="h">'+w.slice(0,2)+"</span>").join("")+"<span></span>".repeat(D(f).w);
+    for(let d=f;d<=l;d++){const x=by.get(d),t=d===T?" today":"";h+=x?'<button class="cd'+(isOk(x)?" ok":"")+t+'" data-a="f:'+d+'" aria-label="'+sh(d)+": "+(text(x)||"Catch-up day")+'"><b>'+(d-f+1)+"</b><span>"+runs(x.ch).map(r=>{const s=rt(r).replace(/ ([\d–]+)$/,"<em> $1</em>");return s}).join(", ")+(x.ex.length?"<em>, "+x.ex.map(e=>rt({a:e,z:e})).join(", ")+"</em>":"")+"</span></button>":'<div class="cd off'+t+'"><b>'+(d-f+1)+"</b></div>"}
+    h+="</div></div>"}
+  return h+"</div>"}
+
+/* actions */
+let tt;const toast=m=>{const t=$("#toast");t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,2600)};
+const keep=()=>{mem.p[mem.cur].done=[...done];save()};
+const mark=n=>{const x=plan.days.find(x=>x.d===n),ok=isOk(x);x.ch.forEach(c=>ok?done.delete(c):done.add(c));keep()};
+const dl=(name,type,body)=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([body],{type}));a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)};
+const link=()=>{const q=new URLSearchParams({plan:cfg.k}),f=fresh(byKey(cfg.k));
+  if(cfg.start!==f.start||cfg.end!==f.end){q.set("start",iso(cfg.start));q.set("end",iso(cfg.end))}
+  if(!same(cfg.books,ALL))q.set("books",cfg.books.reduce((r,i)=>{const e=r[r.length-1];if(e&&e[1]===i-1)e[1]=i;else r.push([i,i]);return r},[]).map(e=>B[e[0]][0]+(e[1]>e[0]?"-"+B[e[1]][0]:"")).join("."));
+  if(cfg.order!=="bible")q.set("order",cfg.order);if(cfg.days.length<7)q.set("days",cfg.days.join(""));
+  if(cfg.ps)q.set("psalm",1);if(cfg.pr)q.set("proverb",1);return location.origin+location.pathname+"#"+q};
+const fold=s=>{const e=new TextEncoder;let o="",n=0;for(const c of s){const l=e.encode(c).length;if(n+l>73){o+="\r\n ";n=1}o+=c;n+=l}return o};
+const esc=s=>s.replace(/[\\;,]/g,"\\$&");
+const ics=()=>{const st=new Date().toISOString().replace(/[-:]|\.\d+/g,""),L=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//mncoleman.com//Bible Reading Plan//EN","CALSCALE:GREGORIAN","X-WR-CALNAME:Bible reading"];
+  plan.days.filter(d=>d.ch.length+d.ex.length).forEach(d=>L.push("BEGIN:VEVENT","UID:"+cfg.k+"-"+iso(d.d)+"@mncoleman.com","DTSTAMP:"+st,"DTSTART;VALUE=DATE:"+iso(d.d).replace(/-/g,""),"DTEND;VALUE=DATE:"+iso(d.d+1).replace(/-/g,""),"SUMMARY:"+esc(text(d)),"DESCRIPTION:"+esc(url([...d.ch,...d.ex][0])),"TRANSP:TRANSPARENT","END:VEVENT"));
+  return[...L,"END:VCALENDAR"].map(fold).join("\r\n")+"\r\n"};
+const csv=()=>"\ufeffDate,Day,Reading,Minutes,Done\r\n"+plan.days.map(d=>[iso(d.d),WD[D(d.d).w],'"'+text(d)+'"',Math.round(d.w/cfg.wpm),isOk(d)?"Yes":""].join(",")).join("\r\n")+"\r\n";
+const change=()=>{cfg.rb=null;focus=null};
+let armed=0;
+document.addEventListener("click",async e=>{
+  const el=e.target.closest("[data-a]");if(!e.target.closest("#dp")&&!(el&&el.dataset.a.startsWith("d:")))closeDp(false);
+  if(!el||el.disabled)return;const[a,v]=el.dataset.a.split(":"),i=plan.days.findIndex(d=>d.d===focus);
+  switch(a){
+    case"k":open_(v);break;
+    case"d":return openDp(v,el);
+    case"late":change();cfg.start=T;break;
+    case"w":{const n=+v,s=new Set(cfg.days);s.has(n)?s.delete(n):s.add(n);if(!s.size)return toast("Keep at least one day.");change();cfg.days=[...s].sort();break}
+    case"b":change();cfg.books=[...{all:ALL,ot:OT,nt:NT,gos:GOS}[v]];break;
+    case"bo":booksOpen=!booksOpen;break;
+    case"t":{const n=+v,s=new Set(cfg.books);s.has(n)?s.delete(n):s.add(n);if(!s.size)return toast("Keep at least one book.");change();cfg.books=[...s].sort((x,y)=>x-y);const t=$(".books").scrollTop;save();render();$(".books").scrollTop=t;return}
+    case"o":change();cfg.order=v;break;
+    case"ps":case"pr":cfg[a]=+!cfg[a];break;
+    case"s":cfg.wpm=+v;break;
+    case"reset":{const w=cfg.wpm;mem.p[mem.cur].cfg={...fresh(byKey(cfg.k)),wpm:w};focus=null;break}
+    case"prev":focus=plan.days[i-1].d;break;
+    case"next":focus=plan.days[i+1].d;break;
+    case"today":focus=T;break;
+    case"mark":mark(focus);break;
+    case"m":mark(+v);break;
+    case"f":focus=+v;render();$(".card").scrollIntoView({behavior:"smooth",block:"center"});return;
+    case"v":mem.view=v;break;
+    case"rb":{const td=plan.days.find(d=>d.d===T);let from=td&&isOk(td)?T+1:T;if(from>cfg.end)from=T;
+      const nx={...cfg,rb:{from,base:plan.all.filter(x=>done.has(x))}};if(!build(nx).days.length)return toast("There are no reading days left. Move the finish date later.");
+      cfg.rb=nx.rb;focus=null;break}
+    case"unrb":change();break;
+    case"clear":if(Date.now()-armed>4000){armed=Date.now();el.textContent="Tap again to clear";return}armed=0;done.clear();cfg.rb=null;keep();break;
+    case"link":{const u=link();try{await navigator.clipboard.writeText(u);toast("Link copied. It shares the plan, not your progress.")}catch(x){history.replaceState(null,"","#"+u.split("#")[1]);toast("Copy the link from the address bar.")}return}
+    case"ics":return dl("bible-reading-plan.ics","text/calendar",ics());
+    case"csv":return dl("bible-reading-plan.csv","text/csv",csv());
+    case"print":return window.print();
+    default:return}
+  save();render();
+});
+$("#yp").onclick=()=>{ty--;rStatus()};$("#yn").onclick=()=>{ty++;rStatus()};
+$("#more").onclick=()=>{const c=$("#set").classList.toggle("closed");$("#more").setAttribute("aria-expanded",!c);$("#more").textContent=c?"Change this plan":"Hide settings"};
+
+/* date picker */
+let dpF=null,dpM=0;
+function openDp(f,el){if(dpF===f)return closeDp(true);dpF=f;const d=D(cfg[f]);dpM=d.y*12+d.m;rDp();const r=el.getBoundingClientRect(),b=$("#dp");b.hidden=false;b.style.left=Math.max(8,Math.min(r.left+scrollX,innerWidth-292))+"px";b.style.top=r.bottom+scrollY+6+"px";(b.querySelector("[aria-pressed=true]")||b.querySelector("button")).focus({preventScroll:true})}
+function closeDp(back){if(!dpF)return;const f=dpF;dpF=null;$("#dp").hidden=true;if(back){const e=document.querySelector('[data-a="d:'+f+'"]');if(e)e.focus({preventScroll:true})}}
+function rDp(){const y=Math.floor(dpM/12),m=dpM%12,f=dn(y,m,1),l=dn(y,m+1,0);let h='<div class="nav"><button class="btn ico" data-m="-1" aria-label="Previous month"><svg class="i" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button><b>'+MO[m]+" "+y+'</b><button class="btn ico" data-m="1" aria-label="Next month"><svg class="i" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button></div><div class="g">'+WD.map(w=>"<span>"+w.slice(0,2)+"</span>").join("")+"<span></span>".repeat(D(f).w);
+  for(let d=f;d<=l;d++)h+='<button data-d="'+d+'" class="'+(d===T?"t":"")+'" aria-pressed="'+(d===cfg[dpF])+'" aria-label="'+sh(d,1)+'"'+(dpF==="end"&&(d<cfg.start||d-cfg.start>1095)?" disabled":"")+">"+(d-f+1)+"</button>";
+  $("#dp").innerHTML=h+"</div>"}
+$("#dp").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;e.stopPropagation();
+  if(b.dataset.m){dpM+=+b.dataset.m;rDp();$('#dp [data-m="'+b.dataset.m+'"]').focus();return}
+  const d=+b.dataset.d,f=dpF;change();if(f==="start"){const len=cfg.end-cfg.start;cfg.start=d;if(cfg.end<d||cfg.end-d>1095)cfg.end=d+len}else cfg.end=d;
+  save();render();closeDp(true)});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeDp(true)});
+
+/* theme, and roll over to a new day if the tab stays open */
+try{const t=localStorage.getItem("brp-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}
+$("#theme").onclick=()=>{const r=document.documentElement,dk=r.dataset.theme?r.dataset.theme==="dark":matchMedia("(prefers-color-scheme:dark)").matches;r.dataset.theme=dk?"light":"dark";try{localStorage.setItem("brp-theme",r.dataset.theme)}catch(e){}};
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&now()!==T){T=now();focus=null;render()}});
+addEventListener("hashchange",()=>{if(/plan=/.test(location.hash))location.reload()});
+render();save();
+</script>
+</body>
+</html>
